@@ -1,0 +1,118 @@
+/// One row per change request (grain: ChangeID). Created date active, planned date inactive.
+table FactChange
+	lineageTag: eb52b0ad-a263-5fc6-9b8a-9aab9c958998
+
+	column ChangeID
+		dataType: string
+		lineageTag: 1af77db4-fe2f-5107-b6e8-0eba00c8f638
+		summarizeBy: none
+		sourceColumn: ChangeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientID
+		dataType: string
+		isHidden
+		lineageTag: f0ce8e11-f3f3-5dbd-bd75-0941da2de5ca
+		summarizeBy: none
+		sourceColumn: ClientID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceID
+		dataType: string
+		isHidden
+		lineageTag: 1c19d292-fa16-5a89-aba0-1dc5af5db312
+		summarizeBy: none
+		sourceColumn: ServiceID
+
+		annotation SummarizationSetBy = Automatic
+
+	column AssignmentGroupID
+		dataType: string
+		isHidden
+		lineageTag: 44594a1e-3dfa-510b-bcc7-f17c9e93aa74
+		summarizeBy: none
+		sourceColumn: AssignmentGroupID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChangeStatus
+		dataType: string
+		lineageTag: bf984a7c-6916-57b8-b2fe-612de2ec8881
+		summarizeBy: none
+		sourceColumn: ChangeStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChangeType
+		dataType: string
+		lineageTag: aedd898e-a0cd-5f44-ae37-80f3bbdfca4d
+		summarizeBy: none
+		sourceColumn: ChangeType
+
+		annotation SummarizationSetBy = Automatic
+
+	column Outcome
+		dataType: string
+		lineageTag: 51310e7c-5d10-5737-9f64-5daecb3fde94
+		summarizeBy: none
+		sourceColumn: Outcome
+
+		annotation SummarizationSetBy = Automatic
+
+	column CreatedDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 31030b41-efeb-5591-90a5-04328fa9c747
+		summarizeBy: none
+		sourceColumn: CreatedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column PlannedDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: ad3b88e7-2eaf-5c4b-8f9b-396f4baea00c
+		summarizeBy: none
+		sourceColumn: PlannedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column LeadTimeHours
+		dataType: double
+		lineageTag: 7e5e2acc-861b-588a-b7ee-2bedfa6b4cdf
+		summarizeBy: none
+		sourceColumn: LeadTimeHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsSuccessful
+		dataType: boolean
+		lineageTag: 963f1ad2-c99f-50cb-8d32-8f9f5c521082
+		summarizeBy: none
+		sourceColumn: IsSuccessful
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactChange = m
+		mode: import
+		source =
+				let
+				    Source = stg_ChangeRequests,
+				    AddCreated = Table.AddColumn(Source, "CreatedDate", each Date.From([CreatedDateTime]), type date),
+				    AddPlanned = Table.AddColumn(AddCreated, "PlannedDate", each if [PlannedDateTime] = null then null else Date.From([PlannedDateTime]), type nullable date),
+				    AddLead = Table.AddColumn(AddPlanned, "LeadTimeHours", each fnHoursBetween([CreatedDateTime], [PlannedDateTime]), type nullable number),
+				    AddSuccess = Table.AddColumn(AddLead, "IsSuccessful", each [Outcome] = "Successful", type logical),
+				    Final = Table.SelectColumns(AddSuccess, {"ChangeID", "ClientID", "ServiceID", "AssignmentGroupID", "ChangeStatus", "ChangeType", "Outcome", "CreatedDate", "PlannedDate", "LeadTimeHours", "IsSuccessful"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

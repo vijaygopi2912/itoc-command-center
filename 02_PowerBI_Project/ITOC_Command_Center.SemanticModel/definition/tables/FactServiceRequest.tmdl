@@ -1,0 +1,129 @@
+/// One row per service request (grain: RequestID). Created date active, completed date inactive.
+table FactServiceRequest
+	lineageTag: c4694e07-988b-5995-8406-7d9c280b16a2
+
+	column RequestID
+		dataType: string
+		lineageTag: 6b501d9d-11b7-5581-9cbf-9736d843e89b
+		summarizeBy: none
+		sourceColumn: RequestID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientID
+		dataType: string
+		isHidden
+		lineageTag: 73977b99-caba-5696-8258-68da2854657b
+		summarizeBy: none
+		sourceColumn: ClientID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceID
+		dataType: string
+		isHidden
+		lineageTag: 19d912ff-1f5d-501c-a575-46dee16f28b0
+		summarizeBy: none
+		sourceColumn: ServiceID
+
+		annotation SummarizationSetBy = Automatic
+
+	column RequestType
+		dataType: string
+		lineageTag: f5ccb795-0847-54bd-a7a9-832bab607db8
+		summarizeBy: none
+		sourceColumn: RequestType
+
+		annotation SummarizationSetBy = Automatic
+
+	column RequestPriority
+		dataType: string
+		lineageTag: e57fba31-d495-5ce1-b812-1bdcbb9c53de
+		summarizeBy: none
+		sourceColumn: RequestPriority
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: 3f593a2c-a19b-502c-bb72-5b9050b9650b
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column AssignmentGroupID
+		dataType: string
+		isHidden
+		lineageTag: 388c4ac7-7b83-5e1d-b638-c79a0ee2f068
+		summarizeBy: none
+		sourceColumn: AssignmentGroupID
+
+		annotation SummarizationSetBy = Automatic
+
+	column AssignedToEmployeeID
+		dataType: string
+		isHidden
+		lineageTag: b262d640-4e13-5ab4-8e50-5144e7b3f0d2
+		summarizeBy: none
+		sourceColumn: AssignedToEmployeeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column CreatedDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: efb419f0-b827-5297-a742-cb318e987cea
+		summarizeBy: none
+		sourceColumn: CreatedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column CompletedDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: dd5b37a7-f686-50c7-bfb6-35e303ab1862
+		summarizeBy: none
+		sourceColumn: CompletedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column FulfilmentHours
+		dataType: double
+		lineageTag: 15cda344-59a1-545e-ae09-560537debc16
+		summarizeBy: none
+		sourceColumn: FulfilmentHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCompleted
+		dataType: boolean
+		lineageTag: d38ef44c-5e54-5f34-aae1-8084a5c12f4d
+		summarizeBy: none
+		sourceColumn: IsCompleted
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactServiceRequest = m
+		mode: import
+		source =
+				let
+				    Source = stg_ServiceRequests,
+				    FillUnassigned = Table.ReplaceValue(Source, null, "UNASSIGNED", Replacer.ReplaceValue, {"AssignmentGroupID", "AssignedToEmployeeID"}),
+				    AddCreated = Table.AddColumn(FillUnassigned, "CreatedDate", each Date.From([CreatedDateTime]), type date),
+				    AddCompleted = Table.AddColumn(AddCreated, "CompletedDate", each if [CompletedDateTime] = null then null else Date.From([CompletedDateTime]), type nullable date),
+				    AddHours = Table.AddColumn(AddCompleted, "FulfilmentHours", each fnHoursBetween([CreatedDateTime], [CompletedDateTime]), type nullable number),
+				    AddDone = Table.AddColumn(AddHours, "IsCompleted", each [CompletedDateTime] <> null, type logical),
+				    Renamed = Table.RenameColumns(AddDone, {{"Priority", "RequestPriority"}}),
+				    Final = Table.SelectColumns(Renamed, {"RequestID", "ClientID", "ServiceID", "RequestType", "RequestPriority", "Status", "AssignmentGroupID", "AssignedToEmployeeID", "CreatedDate", "CompletedDate", "FulfilmentHours", "IsCompleted"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

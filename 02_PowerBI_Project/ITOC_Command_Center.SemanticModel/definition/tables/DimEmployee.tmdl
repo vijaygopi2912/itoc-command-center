@@ -1,0 +1,104 @@
+/// Engineer dimension (grain: EmployeeID) incl. an 'UNASSIGNED' member. CurrentTeam is an attribute only (historical teams live in DimEmployeeTeamHistory / FactWorkforce) to avoid ambiguous filter paths.
+table DimEmployee
+	lineageTag: 69643dc3-62e8-508e-8e83-e92cc70b89be
+
+	column EmployeeID
+		dataType: string
+		lineageTag: 2eee1797-4cec-5140-9e59-f6910ca506f7
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column EmployeeName
+		dataType: string
+		lineageTag: 8aae63d1-5144-5f15-9761-31c6dc625e2a
+		summarizeBy: none
+		sourceColumn: EmployeeName
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrentTeamID
+		dataType: string
+		lineageTag: b9f05352-ccaf-5a52-b4c7-55f132a23d8d
+		summarizeBy: none
+		sourceColumn: CurrentTeamID
+
+		annotation SummarizationSetBy = Automatic
+
+	column CurrentTeamName
+		dataType: string
+		lineageTag: fbdf5cf4-72c8-51c2-ac07-3e5725188e12
+		summarizeBy: none
+		sourceColumn: CurrentTeamName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Role
+		dataType: string
+		lineageTag: 39c50d28-9670-5b3e-831b-4abf9176e0c5
+		summarizeBy: none
+		sourceColumn: Role
+
+		annotation SummarizationSetBy = Automatic
+
+	column Location
+		dataType: string
+		lineageTag: d3153786-60b3-5058-aa04-0004b557dc8b
+		summarizeBy: none
+		sourceColumn: Location
+
+		annotation SummarizationSetBy = Automatic
+
+	column HireDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ab11967c-0ce2-55a0-b69d-a990160f9643
+		summarizeBy: none
+		sourceColumn: HireDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column EmploymentStatus
+		dataType: string
+		lineageTag: 2ab4d5db-9ac5-5794-89ac-81e0ff5321a2
+		summarizeBy: none
+		sourceColumn: EmploymentStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column SkillLevel
+		dataType: int64
+		lineageTag: 68798b27-eb8b-5cd6-aaa3-36d88e067045
+		summarizeBy: none
+		sourceColumn: SkillLevel
+
+		annotation SummarizationSetBy = Automatic
+
+	column TenureMonths
+		dataType: int64
+		lineageTag: b0a0a9c2-702e-548b-9fee-5bc22e08497d
+		summarizeBy: none
+		sourceColumn: TenureMonths
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimEmployee = m
+		mode: import
+		source =
+				let
+				    Source = stg_Employees,
+				    Teams = Table.SelectColumns(stg_Teams, {"TeamID", "TeamName"}),
+				    Merged = Table.NestedJoin(Source, {"CurrentTeamID"}, Teams, {"TeamID"}, "T", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Merged, "T", {"TeamName"}, {"CurrentTeamName"}),
+				    AddTenure = Table.AddColumn(Expanded, "TenureMonths", each if [HireDate] = null then null else (Date.Year(DataAsOfDate) - Date.Year([HireDate])) * 12 + Date.Month(DataAsOfDate) - Date.Month([HireDate]), Int64.Type),
+				    Unassigned = Table.FromRecords({[EmployeeID = "UNASSIGNED", EmployeeName = "Unassigned", CurrentTeamID = "UNASSIGNED", Role = "Unassigned", Location = "Unknown", HireDate = null, EmploymentStatus = "N/A", SkillLevel = null, CurrentTeamName = "Unassigned", TenureMonths = null]}),
+				    Combined = Table.Combine({AddTenure, Unassigned}),
+				    Final = Table.TransformColumnTypes(Table.SelectColumns(Combined, {"EmployeeID", "EmployeeName", "CurrentTeamID", "CurrentTeamName", "Role", "Location", "HireDate", "EmploymentStatus", "SkillLevel", "TenureMonths"}), {{"EmployeeID", type text}, {"EmployeeName", type text}, {"CurrentTeamID", type text}, {"CurrentTeamName", type text}, {"Role", type text}, {"Location", type text}, {"HireDate", type date}, {"EmploymentStatus", type text}, {"SkillLevel", Int64.Type}, {"TenureMonths", Int64.Type}})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

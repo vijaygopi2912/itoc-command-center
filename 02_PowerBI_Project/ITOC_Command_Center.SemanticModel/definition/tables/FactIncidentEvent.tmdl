@@ -1,0 +1,99 @@
+/// One row per incident history event (grain: HistoryID).
+table FactIncidentEvent
+	lineageTag: f7249ed9-2ecc-55f4-a572-01c1cad6884c
+
+	column HistoryID
+		dataType: string
+		lineageTag: 91883675-666f-5a67-904d-71a6e97c7cae
+		summarizeBy: none
+		sourceColumn: HistoryID
+
+		annotation SummarizationSetBy = Automatic
+
+	column IncidentID
+		dataType: string
+		lineageTag: 476b1ab7-9fcc-5f37-a197-3856b2dab540
+		summarizeBy: none
+		sourceColumn: IncidentID
+
+		annotation SummarizationSetBy = Automatic
+
+	column EventDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 690528ed-0bc9-5815-bda6-056083f3b2f9
+		summarizeBy: none
+		sourceColumn: EventDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ChangedField
+		dataType: string
+		lineageTag: 52f4d0c4-47b7-59dc-a814-abd154fc9f86
+		summarizeBy: none
+		sourceColumn: ChangedField
+
+		annotation SummarizationSetBy = Automatic
+
+	column OldValue
+		dataType: string
+		lineageTag: d417e878-6c76-5996-b4c1-27a4745fd0d7
+		summarizeBy: none
+		sourceColumn: OldValue
+
+		annotation SummarizationSetBy = Automatic
+
+	column NewValue
+		dataType: string
+		lineageTag: 34f0d3bf-fd91-517e-8f15-f6a348adbec2
+		summarizeBy: none
+		sourceColumn: NewValue
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChangedByEmployeeID
+		dataType: string
+		isHidden
+		lineageTag: d120ef5e-af33-56e6-b26b-a8a414e2e9bd
+		summarizeBy: none
+		sourceColumn: ChangedByEmployeeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column EventSource
+		dataType: string
+		lineageTag: 241ac301-c852-540f-899d-a373b791ff3b
+		summarizeBy: none
+		sourceColumn: EventSource
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsReassignment
+		dataType: boolean
+		lineageTag: a0edaaad-eb2d-5473-a9fa-c035fca0a252
+		summarizeBy: none
+		sourceColumn: IsReassignment
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactIncidentEvent = m
+		mode: import
+		source =
+				let
+				    Source = Raw_IncidentHistory,
+				    Cleaned = fnCleanText(Source, {"HistoryID", "IncidentID", "ChangedField", "OldValue", "NewValue", "ChangedByEmployeeID", "Source"}),
+				    Keys = fnStandardiseKey(Cleaned, {"HistoryID", "IncidentID", "ChangedByEmployeeID"}),
+				    Typed = Table.TransformColumnTypes(Keys, {{"EventDateTime", type datetime}}),
+				    Deduped = fnRemoveDuplicateKeys(Typed, {"HistoryID"}, null),
+				    Renamed = Table.RenameColumns(Deduped, {{"Source", "EventSource"}}),
+				    AddDate = Table.AddColumn(Renamed, "EventDate", each Date.From([EventDateTime]), type date),
+				    AddReassign = Table.AddColumn(AddDate, "IsReassignment", each List.Contains({"Assignment Group", "Assigned To"}, [ChangedField]), type logical),
+				    Final = Table.SelectColumns(AddReassign, {"HistoryID", "IncidentID", "EventDate", "ChangedField", "OldValue", "NewValue", "ChangedByEmployeeID", "EventSource", "IsReassignment"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

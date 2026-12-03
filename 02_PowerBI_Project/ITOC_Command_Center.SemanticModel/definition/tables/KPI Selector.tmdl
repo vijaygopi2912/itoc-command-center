@@ -1,0 +1,56 @@
+/// Field parameter
+table 'KPI Selector'
+	lineageTag: a6008099-3a6b-5edb-94ea-334eadbf7ff4
+
+	column 'KPI Selector'
+		dataType: string
+		lineageTag: c7e6913e-34c5-5b5e-98a5-198dfb37bad5
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'KPI Selector Order'
+
+		relatedColumnDetails
+			groupByColumn: 'KPI Selector Fields'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'KPI Selector Fields'
+		dataType: string
+		isHidden
+		lineageTag: c7c8570c-0d3e-5d7e-a687-be05cd1e22ca
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'KPI Selector Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'KPI Selector Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8af87a4b-9ef0-5247-84bf-12dcf95c35c7
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'KPI Selector' = calculated
+		mode: import
+		source =
+				{
+				    ("Total Incidents", NAMEOF('_Measures'[Total Incidents]), 0),
+				    ("SLA Compliance %", NAMEOF('_Measures'[SLA Compliance %]), 1),
+				    ("Open Incidents", NAMEOF('_Measures'[Open Incidents]), 2),
+				    ("Avg Resolution Hours", NAMEOF('_Measures'[Avg Resolution Hours]), 3),
+				    ("Reopen Rate %", NAMEOF('_Measures'[Reopen Rate %]), 4),
+				    ("Utilisation %", NAMEOF('_Measures'[Utilisation %]), 5),
+				    ("Labour Cost (USD)", NAMEOF('_Measures'[Labour Cost (USD)]), 6),
+				    ("Client Health Score", NAMEOF('_Measures'[Client Health Score]), 7)
+				}
+

@@ -1,0 +1,105 @@
+/// Daily backlog snapshot (grain: SnapshotDate + ClientID + AssignmentGroupID). Semi-additive: balances use the last snapshot in context.
+table FactBacklog
+	lineageTag: aee33f3d-f62b-5e99-95bd-5f15f3c1d403
+
+	column SnapshotDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 93112861-51c6-5ecb-b262-460d5f194102
+		summarizeBy: none
+		sourceColumn: SnapshotDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ClientID
+		dataType: string
+		isHidden
+		lineageTag: 531592e6-0033-5787-a3b8-a0c7334a85b0
+		summarizeBy: none
+		sourceColumn: ClientID
+
+		annotation SummarizationSetBy = Automatic
+
+	column AssignmentGroupID
+		dataType: string
+		isHidden
+		lineageTag: 49a54014-029a-5b21-b4b9-2b9ebdc478c3
+		summarizeBy: none
+		sourceColumn: AssignmentGroupID
+
+		annotation SummarizationSetBy = Automatic
+
+	column OpeningBacklog
+		dataType: int64
+		lineageTag: 0d9b311d-0ac1-56f8-8c9b-8305381cc516
+		summarizeBy: none
+		sourceColumn: OpeningBacklog
+
+		annotation SummarizationSetBy = Automatic
+
+	column OpenedIncidents
+		dataType: int64
+		lineageTag: bdb32064-7229-5ca1-92b0-fc273a5b79bb
+		summarizeBy: none
+		sourceColumn: OpenedIncidents
+
+		annotation SummarizationSetBy = Automatic
+
+	column ResolvedIncidents
+		dataType: int64
+		lineageTag: 1d586974-6cba-5cc4-ad14-9d1fb0c6bb5c
+		summarizeBy: none
+		sourceColumn: ResolvedIncidents
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClosingBacklog
+		dataType: int64
+		lineageTag: bad6beb1-0565-5b32-877e-ee11304aff92
+		summarizeBy: none
+		sourceColumn: ClosingBacklog
+
+		annotation SummarizationSetBy = Automatic
+
+	column P1P2Backlog
+		dataType: int64
+		lineageTag: 0860d3ec-a741-5f21-86e9-d33c0e2579d9
+		summarizeBy: none
+		sourceColumn: P1P2Backlog
+
+		annotation SummarizationSetBy = Automatic
+
+	column Over30Days
+		dataType: int64
+		lineageTag: 18a22df3-fa70-5095-8afb-e126af994391
+		summarizeBy: none
+		sourceColumn: Over30Days
+
+		annotation SummarizationSetBy = Automatic
+
+	column DQ_BalanceMismatch
+		dataType: boolean
+		lineageTag: 00290712-bf35-5a38-b4ad-f119e7ca7f5a
+		summarizeBy: none
+		sourceColumn: DQ_BalanceMismatch
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactBacklog = m
+		mode: import
+		source =
+				let
+				    Source = Raw_BacklogSnapshots,
+				    Cleaned = fnCleanText(Source, {"ClientID", "AssignmentGroupID"}),
+				    Keys = fnStandardiseKey(Cleaned, {"ClientID", "AssignmentGroupID"}),
+				    Typed = Table.TransformColumnTypes(Keys, {{"SnapshotDate", type date}, {"OpeningBacklog", Int64.Type}, {"OpenedIncidents", Int64.Type}, {"ResolvedIncidents", Int64.Type}, {"ClosingBacklog", Int64.Type}, {"P1P2Backlog", Int64.Type}, {"Over30Days", Int64.Type}}),
+				    Deduped = fnRemoveDuplicateKeys(Typed, {"SnapshotDate", "ClientID", "AssignmentGroupID"}, null),
+				    AddCheck = Table.AddColumn(Deduped, "DQ_BalanceMismatch", each [OpeningBacklog] + [OpenedIncidents] - [ResolvedIncidents] <> [ClosingBacklog], type logical)
+				in
+				    AddCheck
+
+	annotation PBI_ResultType = Table
+

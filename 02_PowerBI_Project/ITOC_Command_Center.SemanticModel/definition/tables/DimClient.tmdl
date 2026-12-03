@@ -1,0 +1,81 @@
+/// Client dimension (grain: ClientID).
+table DimClient
+	lineageTag: 1d2d8393-39fb-50b1-b13c-19fd99fefaf9
+
+	column ClientID
+		dataType: string
+		lineageTag: 8c7f5de0-5373-549e-a043-eac50f518d58
+		summarizeBy: none
+		sourceColumn: ClientID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientName
+		dataType: string
+		lineageTag: 03f5bb19-b404-562b-98e1-62a04e026f4f
+		summarizeBy: none
+		sourceColumn: ClientName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 312ee2a2-4212-500b-bc16-3e3fe0870b04
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: 96d228f2-ad7a-5302-9b01-324102388086
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceTier
+		dataType: string
+		lineageTag: d437ca8c-865f-50ea-a5ab-4305cdd6317f
+		summarizeBy: none
+		sourceColumn: ServiceTier
+		sortByColumn: TierSort
+
+		annotation SummarizationSetBy = Automatic
+
+	column AccountManagerID
+		dataType: string
+		lineageTag: 4faa4065-815b-5839-a1d8-7aaa4f89424a
+		summarizeBy: none
+		sourceColumn: AccountManagerID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientStatus
+		dataType: string
+		lineageTag: c50e9fa7-b802-5677-8da8-13b727dce847
+		summarizeBy: none
+		sourceColumn: ClientStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column TierSort
+		dataType: int64
+		isHidden
+		lineageTag: dcad5c4a-fb3e-578d-8127-d87e276351b4
+		summarizeBy: none
+		sourceColumn: TierSort
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimClient = m
+		mode: import
+		source =
+				let
+				    Source = stg_Clients,
+				    AddTierSort = Table.AddColumn(Source, "TierSort", each if [ServiceTier] = "Platinum" then 1 else if [ServiceTier] = "Gold" then 2 else if [ServiceTier] = "Silver" then 3 else 9, Int64.Type)
+				in
+				    AddTierSort
+
+	annotation PBI_ResultType = Table
+

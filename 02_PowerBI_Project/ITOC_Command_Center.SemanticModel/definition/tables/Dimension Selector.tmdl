@@ -1,0 +1,54 @@
+/// Field parameter
+table 'Dimension Selector'
+	lineageTag: 4537dcf8-f91f-5ab4-a4c5-17ab6aed472d
+
+	column 'Dimension Selector'
+		dataType: string
+		lineageTag: 457ecd92-3eb4-5b9b-9f6c-bda06d31888f
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Dimension Selector Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Dimension Selector Fields'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Dimension Selector Fields'
+		dataType: string
+		isHidden
+		lineageTag: 04df8aa5-fbf3-5c05-955f-ee92500315d9
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Dimension Selector Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Dimension Selector Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7a43ce51-3add-5be2-a6b4-b277c37eba77
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Dimension Selector' = calculated
+		mode: import
+		source =
+				{
+				    ("Client", NAMEOF('DimClient'[ClientName]), 0),
+				    ("Team", NAMEOF('DimTeam'[TeamName]), 1),
+				    ("Service Category", NAMEOF('DimService'[ServiceCategory]), 2),
+				    ("Priority", NAMEOF('DimPriority'[Priority]), 3),
+				    ("Incident Category", NAMEOF('FactIncident'[Category]), 4),
+				    ("Channel", NAMEOF('FactIncident'[Channel]), 5)
+				}
+

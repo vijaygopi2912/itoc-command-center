@@ -1,0 +1,52 @@
+/// Incident priority dimension (grain: Priority).
+table DimPriority
+	lineageTag: 75c70a71-4245-5bb2-b52f-9619f43daa98
+
+	column Priority
+		dataType: string
+		lineageTag: 354d4e2d-eb7a-52a3-92f2-5b370b2a30bf
+		summarizeBy: none
+		sourceColumn: Priority
+		sortByColumn: PrioritySort
+
+		annotation SummarizationSetBy = Automatic
+
+	column PrioritySort
+		dataType: int64
+		isHidden
+		lineageTag: 64143994-b47f-54ce-a399-65e0f2fdeeb3
+		summarizeBy: none
+		sourceColumn: PrioritySort
+
+		annotation SummarizationSetBy = Automatic
+
+	column DefaultTargetHours
+		dataType: double
+		lineageTag: 412c4b25-8ea5-514e-a6eb-2bb9cb9ea637
+		summarizeBy: none
+		sourceColumn: DefaultTargetHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column PriorityLabel
+		dataType: string
+		lineageTag: def80dc8-e9c9-5de9-aea0-673beef26009
+		summarizeBy: none
+		sourceColumn: PriorityLabel
+		sortByColumn: PrioritySort
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimPriority = m
+		mode: import
+		source =
+				let
+				    Source = Raw_Priorities,
+				    Cleaned = fnCleanText(Source, {"Priority", "PriorityLabel"}),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"PrioritySort", Int64.Type}, {"DefaultTargetHours", type number}}),
+				    Deduped = fnRemoveDuplicateKeys(Typed, {"Priority"}, null)
+				in
+				    Deduped
+
+	annotation PBI_ResultType = Table
+

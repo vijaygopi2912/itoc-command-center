@@ -1,0 +1,6 @@
+/// Full access to every row.
+role 'Executive - All Data'
+	modelPermission: read
+
+	annotation PBI_Id = 66f2d310761f423bb16f738c680f08c3
+

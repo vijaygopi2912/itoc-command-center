@@ -1,0 +1,171 @@
+relationship e05b985d-012d-57d8-ab92-648eb9a312c5
+	fromColumn: FactIncident.OpenedDate
+	toColumn: DimDate.Date
+
+relationship 1236300c-ea0d-59b7-b8af-cca5a00d45c8
+	isActive: false
+	fromColumn: FactIncident.ResolvedDate
+	toColumn: DimDate.Date
+
+relationship ccd11c60-ec92-514a-a722-85d4067a26fa
+	fromColumn: FactIncident.ClientID
+	toColumn: DimClient.ClientID
+
+relationship 8b080d44-3358-543a-b475-e4ff65d43a7c
+	fromColumn: FactIncident.ServiceID
+	toColumn: DimService.ServiceID
+
+relationship 96eb6c76-5736-5f5b-ac22-45be5f407b08
+	fromColumn: FactIncident.Priority
+	toColumn: DimPriority.Priority
+
+relationship a4d4a478-16fe-5947-84f4-3a05f8b9b90b
+	fromColumn: FactIncident.AssignmentGroupID
+	toColumn: DimTeam.TeamID
+
+relationship 1af45f93-3fff-54d0-948c-c19f04f07db3
+	fromColumn: FactIncident.AssignedToEmployeeID
+	toColumn: DimEmployee.EmployeeID
+
+relationship 960d33ef-c09d-5782-b370-df321ab6ef20
+	fromColumn: FactSLA.StartDate
+	toColumn: DimDate.Date
+
+relationship 70fc943e-59b5-59dd-9f19-3f5cb7e681d9
+	fromColumn: FactSLA.ClientID
+	toColumn: DimClient.ClientID
+
+relationship 2936017a-f86a-5ebe-9ee5-104e753df042
+	fromColumn: FactSLA.ServiceID
+	toColumn: DimService.ServiceID
+
+relationship e28aab5a-c60d-5ac3-8c73-b21deb742b9d
+	fromColumn: FactSLA.Priority
+	toColumn: DimPriority.Priority
+
+relationship 9dbc84d1-f2a1-5e49-be56-c52b054eef10
+	fromColumn: FactSLA.TeamID
+	toColumn: DimTeam.TeamID
+
+relationship 42097d51-ed48-5b97-96f4-5849ea02cf22
+	fromColumn: FactSLA.EmployeeID
+	toColumn: DimEmployee.EmployeeID
+
+relationship b521720d-dea8-5906-9061-dbb7754ed6bc
+	fromColumn: FactIncidentEvent.EventDate
+	toColumn: DimDate.Date
+
+relationship 8625b6bd-750e-5686-901a-42ce325e635e
+	fromColumn: FactIncidentEvent.ChangedByEmployeeID
+	toColumn: DimEmployee.EmployeeID
+
+relationship 783d9b6f-3cae-5860-bca0-71c47ee8cd93
+	fromColumn: FactChange.CreatedDate
+	toColumn: DimDate.Date
+
+relationship ad3ff35c-dcc8-5c41-b0d8-74081093ff55
+	isActive: false
+	fromColumn: FactChange.PlannedDate
+	toColumn: DimDate.Date
+
+relationship c64f1b6e-94a0-53d4-b383-8cb3c38d210c
+	fromColumn: FactChange.ClientID
+	toColumn: DimClient.ClientID
+
+relationship 8cde7558-e2ba-5384-97fa-2245b60dfcaa
+	fromColumn: FactChange.ServiceID
+	toColumn: DimService.ServiceID
+
+relationship 0a36de65-9764-5f64-b3fb-b6be9865ea7d
+	fromColumn: FactChange.AssignmentGroupID
+	toColumn: DimTeam.TeamID
+
+relationship 256486ff-3e51-585c-920b-42aba5909766
+	fromColumn: FactServiceRequest.CreatedDate
+	toColumn: DimDate.Date
+
+relationship f56e10cd-2c8a-5b53-a03c-a1ceccc81c8f
+	isActive: false
+	fromColumn: FactServiceRequest.CompletedDate
+	toColumn: DimDate.Date
+
+relationship b662d8bf-32c6-5c8c-a2b5-94065adf4302
+	fromColumn: FactServiceRequest.ClientID
+	toColumn: DimClient.ClientID
+
+relationship 1611a5ea-1e3f-584e-8fda-664824d1c7fe
+	fromColumn: FactServiceRequest.ServiceID
+	toColumn: DimService.ServiceID
+
+relationship 1aff8bea-16dd-581b-9bbe-06ed649e7432
+	fromColumn: FactServiceRequest.AssignmentGroupID
+	toColumn: DimTeam.TeamID
+
+relationship b057537d-a8ef-5dea-a724-729faf329f8f
+	fromColumn: FactServiceRequest.AssignedToEmployeeID
+	toColumn: DimEmployee.EmployeeID
+
+relationship ac52d4dc-0008-5e8a-a735-1e71ce03bc18
+	fromColumn: FactWorkItem.CreatedDate
+	toColumn: DimDate.Date
+
+relationship c046459d-0c5b-583a-ba2d-8bcbb7aac587
+	fromColumn: FactWorkItem.ClientID
+	toColumn: DimClient.ClientID
+
+relationship 668bcd39-dd62-5a17-a642-f0b48577e2a6
+	fromColumn: FactWorkItem.ServiceID
+	toColumn: DimService.ServiceID
+
+relationship 4eea1495-eb1d-50ce-8ee0-5f5bdd4446f2
+	fromColumn: FactWorkItem.TeamID
+	toColumn: DimTeam.TeamID
+
+relationship a3bc6a03-25b8-5a63-9f60-c217c8ef5cf9
+	fromColumn: FactBacklog.SnapshotDate
+	toColumn: DimDate.Date
+
+relationship afa22fb4-8708-5b75-bfdf-ee11e4cfbae4
+	fromColumn: FactBacklog.ClientID
+	toColumn: DimClient.ClientID
+
+relationship 347d46b0-8fbf-5988-9031-e0113037fc7e
+	fromColumn: FactBacklog.AssignmentGroupID
+	toColumn: DimTeam.TeamID
+
+relationship d5d14e40-675f-547b-bcea-754b112690ed
+	fromColumn: FactWorkforce.MonthStart
+	toColumn: DimDate.Date
+
+relationship bf62e497-84ec-5e81-a89b-aabbbafa89bf
+	fromColumn: FactWorkforce.EmployeeID
+	toColumn: DimEmployee.EmployeeID
+
+relationship 8cf086c5-d592-5fbe-97a2-21f92bca8b73
+	fromColumn: FactWorkforce.TeamID
+	toColumn: DimTeam.TeamID
+
+relationship 621fdafc-96b6-57db-9a61-fade27d4f34a
+	fromColumn: FactBudget.MonthStart
+	toColumn: DimDate.Date
+
+relationship 735985c7-b1ae-50d9-b6cd-d163aee726ff
+	fromColumn: FactBudget.CostCentreID
+	toColumn: DimCostCentre.CostCentreID
+
+relationship 76165520-16c9-554b-b6dc-1c1ff26d83e3
+	fromColumn: DimTeam.Region
+	toColumn: DimRegion.Region
+
+relationship 4a3052da-7b63-5593-bc6c-43801063bd8e
+	fromColumn: DimCostCentre.Region
+	toColumn: DimRegion.Region
+
+relationship 7f929f33-3c78-5df7-a555-5a01e58aaed3
+	fromColumn: DimEmployeeTeamHistory.EmployeeID
+	toColumn: DimEmployee.EmployeeID
+
+relationship c790d2ed-6e2f-5cbd-8cac-138a41574428
+	fromColumn: DimEmployeeTeamHistory.TeamID
+	toColumn: DimTeam.TeamID
+

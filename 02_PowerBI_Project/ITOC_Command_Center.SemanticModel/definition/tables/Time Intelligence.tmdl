@@ -1,0 +1,66 @@
+/// Calculation group: applies MoM / QoQ / YoY / YTD / rolling logic to any measure.
+table 'Time Intelligence'
+	lineageTag: b1ffa242-6667-5a38-86da-9ea5ee3562d8
+
+	calculationGroup
+		precedence: 1
+
+		calculationItem Current = SELECTEDMEASURE ()
+
+		calculationItem PM = CALCULATE ( SELECTEDMEASURE (), DATEADD ( DimDate[Date], -1, MONTH ) )
+
+		calculationItem 'MoM Change' =
+				VAR Curr = SELECTEDMEASURE ()
+				VAR Prev = CALCULATE ( SELECTEDMEASURE (), DATEADD ( DimDate[Date], -1, MONTH ) )
+				RETURN IF ( NOT ISBLANK ( Curr ) && NOT ISBLANK ( Prev ), Curr - Prev )
+
+		calculationItem 'MoM %' =
+				VAR Curr = SELECTEDMEASURE ()
+				VAR Prev = CALCULATE ( SELECTEDMEASURE (), DATEADD ( DimDate[Date], -1, MONTH ) )
+				RETURN DIVIDE ( Curr - Prev, Prev )
+
+			formatStringDefinition = "0.0%"
+
+		calculationItem PQ = CALCULATE ( SELECTEDMEASURE (), DATEADD ( DimDate[Date], -1, QUARTER ) )
+
+		calculationItem 'QoQ %' =
+				VAR Curr = SELECTEDMEASURE ()
+				VAR Prev = CALCULATE ( SELECTEDMEASURE (), DATEADD ( DimDate[Date], -1, QUARTER ) )
+				RETURN DIVIDE ( Curr - Prev, Prev )
+
+			formatStringDefinition = "0.0%"
+
+		calculationItem PY = CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+		calculationItem 'YoY %' =
+				VAR Curr = SELECTEDMEASURE ()
+				VAR Prev = CALCULATE ( SELECTEDMEASURE (), SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+				RETURN DIVIDE ( Curr - Prev, Prev )
+
+			formatStringDefinition = "0.0%"
+
+		calculationItem YTD = CALCULATE ( SELECTEDMEASURE (), DATESYTD ( DimDate[Date] ) )
+
+		calculationItem 'Rolling 30D' = CALCULATE ( SELECTEDMEASURE (), DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -30, DAY ) )
+
+	column 'Time Calculation'
+		dataType: string
+		lineageTag: 74d570eb-bd07-5c57-a448-bd81df9a87cc
+		summarizeBy: none
+		sourceColumn: Name
+		sortByColumn: Ordinal
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ordinal
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 90b4b2de-53da-5f38-a720-256450391f77
+		summarizeBy: sum
+		sourceColumn: Ordinal
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Time Intelligence' = calculationGroup
+

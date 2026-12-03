@@ -1,0 +1,58 @@
+/// Assignment group / team dimension (grain: TeamID) incl. an 'UNASSIGNED' member.
+table DimTeam
+	lineageTag: 5561c0a4-eb15-5844-8c02-04ca8a59f966
+
+	column TeamID
+		dataType: string
+		lineageTag: 9445276b-de79-5186-a028-bde2925d6b4b
+		summarizeBy: none
+		sourceColumn: TeamID
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamName
+		dataType: string
+		lineageTag: cdac5eb9-4e16-513b-943e-7b2309d0bc45
+		summarizeBy: none
+		sourceColumn: TeamName
+
+		annotation SummarizationSetBy = Automatic
+
+	column SupportTier
+		dataType: string
+		lineageTag: 5b7fa3ec-0587-54b3-804a-2af85696acb0
+		summarizeBy: none
+		sourceColumn: SupportTier
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		isHidden
+		lineageTag: d3783412-1b4d-5f08-92d0-11c095abe8d6
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column ManagerID
+		dataType: string
+		lineageTag: dbadf7ae-197a-51be-9a4e-5625a4d628e8
+		summarizeBy: none
+		sourceColumn: ManagerID
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimTeam = m
+		mode: import
+		source =
+				let
+				    Source = stg_Teams,
+				    Unassigned = Table.FromRecords({[TeamID = "UNASSIGNED", TeamName = "Unassigned", SupportTier = "N/A", Region = "Unassigned", ManagerID = null]}),
+				    Combined = Table.Combine({Source, Unassigned}),
+				    Final = Table.TransformColumnTypes(Combined, {{"TeamID", type text}, {"TeamName", type text}, {"SupportTier", type text}, {"Region", type text}, {"ManagerID", type text}})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

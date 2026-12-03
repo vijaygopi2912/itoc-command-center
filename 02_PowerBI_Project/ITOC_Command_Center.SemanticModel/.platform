@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "ITOC_Command_Center"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2ccd83fc-98d6-5d5d-9cb3-d75385bf110c"
+  }
+}

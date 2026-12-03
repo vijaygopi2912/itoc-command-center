@@ -1,0 +1,35 @@
+/// RLS mapping of user principal name to region. Replace the sample addresses with real users.
+table SecurityUserRegion
+	isHidden
+	lineageTag: cd5d1749-3483-58bb-918d-96479511cf0d
+
+	column UserPrincipalName
+		dataType: string
+		lineageTag: dfcd2e5f-d14e-555e-a742-d8e438313d8c
+		summarizeBy: none
+		sourceColumn: UserPrincipalName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 20178850-838c-5c3e-b345-438dc5f6bfc7
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	partition SecurityUserRegion = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [UserPrincipalName = text, Region = text], {
+				        {"europe.manager@example.com", "Europe"},
+				        {"namerica.manager@example.com", "North America"},
+				        {"apac.manager@example.com", "APAC"},
+				        {"mideast.manager@example.com", "Middle East"}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

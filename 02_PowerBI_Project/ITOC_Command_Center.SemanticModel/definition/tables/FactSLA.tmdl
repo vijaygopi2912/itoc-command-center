@@ -1,0 +1,219 @@
+/// One row per incident per SLA type (grain: IncidentID + SLAType) after removing duplicate SLA transactions. Client, priority, team and engineer come from the parent incident; the contract target is matched on client + SLA type + priority + effective dates.
+table FactSLA
+	lineageTag: fb84b288-2aa9-5482-9d62-c6805e2f6677
+
+	column SLATransactionID
+		dataType: string
+		lineageTag: 25bd118e-8821-51fe-ab7c-1f00aaee9de0
+		summarizeBy: none
+		sourceColumn: SLATransactionID
+
+		annotation SummarizationSetBy = Automatic
+
+	column IncidentID
+		dataType: string
+		lineageTag: f8d18fea-830f-5c85-b489-8f727363f5bb
+		summarizeBy: none
+		sourceColumn: IncidentID
+
+		annotation SummarizationSetBy = Automatic
+
+	column SLAType
+		dataType: string
+		lineageTag: 8cd63c47-4477-5b99-8d66-688c048e7c3b
+		summarizeBy: none
+		sourceColumn: SLAType
+
+		annotation SummarizationSetBy = Automatic
+
+	column SLAStatus
+		dataType: string
+		lineageTag: 0c5dbd8b-af4c-5f22-9769-535a413365ea
+		summarizeBy: none
+		sourceColumn: SLAStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientID
+		dataType: string
+		isHidden
+		lineageTag: 0cd3183e-bf9e-5272-9a0f-51d27b6d2c78
+		summarizeBy: none
+		sourceColumn: ClientID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Priority
+		dataType: string
+		isHidden
+		lineageTag: 2f3268f6-dd67-53de-aaaa-221bfa80cdfd
+		summarizeBy: none
+		sourceColumn: Priority
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamID
+		dataType: string
+		isHidden
+		lineageTag: 60c9bce3-68e9-5e83-b33c-d7178228c2ce
+		summarizeBy: none
+		sourceColumn: TeamID
+
+		annotation SummarizationSetBy = Automatic
+
+	column EmployeeID
+		dataType: string
+		isHidden
+		lineageTag: be0dbfc5-778f-54d4-96a5-683cfcc69837
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceID
+		dataType: string
+		isHidden
+		lineageTag: d8eea653-61c2-5923-839e-4e03aa93915c
+		summarizeBy: none
+		sourceColumn: ServiceID
+
+		annotation SummarizationSetBy = Automatic
+
+	column StartDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: e8411fc0-adf7-514b-99ac-c49a7cad554d
+		summarizeBy: none
+		sourceColumn: StartDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column TargetHours
+		dataType: double
+		lineageTag: e08a8556-8088-52e1-aee8-6c0a0b0dfd14
+		summarizeBy: none
+		sourceColumn: TargetHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column ElapsedHours
+		dataType: double
+		lineageTag: cd182152-3b1c-5994-b4d4-94cf6c546225
+		summarizeBy: none
+		sourceColumn: ElapsedHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column PausedHours
+		dataType: double
+		lineageTag: 321269f6-167b-5809-9e4b-c68392231f6a
+		summarizeBy: none
+		sourceColumn: PausedHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column EffectiveElapsedHours
+		dataType: double
+		lineageTag: b09c183a-3b54-51fc-8891-c97328b37ec3
+		summarizeBy: none
+		sourceColumn: EffectiveElapsedHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsBreached
+		dataType: boolean
+		lineageTag: 7ddb0a70-ca16-5a3b-8f82-602fbc99172f
+		summarizeBy: none
+		sourceColumn: IsBreached
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsAtRisk
+		dataType: boolean
+		lineageTag: 1008b874-23eb-5065-9399-aeef28eb896d
+		summarizeBy: none
+		sourceColumn: IsAtRisk
+
+		annotation SummarizationSetBy = Automatic
+
+	column SLAConsumptionPct
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 2841e8d6-8e38-5000-b073-bc12e2479e02
+		summarizeBy: none
+		sourceColumn: SLAConsumptionPct
+
+		annotation SummarizationSetBy = Automatic
+
+	column ContractID
+		dataType: string
+		lineageTag: 9b55f157-5dae-548b-921b-0a67e08b32b0
+		summarizeBy: none
+		sourceColumn: ContractID
+
+		annotation SummarizationSetBy = Automatic
+
+	column CoverageWindow
+		dataType: string
+		lineageTag: 13a65b5f-b2ac-5bca-ba37-569c11960496
+		summarizeBy: none
+		sourceColumn: CoverageWindow
+
+		annotation SummarizationSetBy = Automatic
+
+	column ContractOutcome
+		dataType: string
+		lineageTag: 5ee80667-9bc5-5252-a4a4-2be0eaf9c914
+		summarizeBy: none
+		sourceColumn: ContractOutcome
+
+		annotation SummarizationSetBy = Automatic
+
+	column ContractTargetHours
+		dataType: double
+		lineageTag: 8e06725f-e3cb-4d1e-8d40-288e2ebbb62b
+		summarizeBy: sum
+		sourceColumn: ContractTargetHours
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition FactSLA = m
+		mode: import
+		source =
+				let
+				    Source = stg_SLATransactions,
+				    Deduped = fnRemoveDuplicateKeys(Source, {"IncidentID", "SLAType"}, "StartDateTime"),
+				    IncAttr = Table.SelectColumns(stg_Incidents, {"IncidentID", "ClientID", "Priority", "AssignmentGroupID", "AssignedToEmployeeID", "ServiceID"}),
+				    RenamedInc = Table.RenameColumns(IncAttr, {{"ClientID", "IncClientID"}, {"AssignmentGroupID", "TeamID"}, {"AssignedToEmployeeID", "EmployeeID"}}),
+				    Merged = Table.NestedJoin(Deduped, {"IncidentID"}, RenamedInc, {"IncidentID"}, "Inc", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Merged, "Inc", {"IncClientID", "Priority", "TeamID", "EmployeeID", "ServiceID"}),
+				    // Incident is the system of record for client (SLA ClientID disagrees on ~92% of rows)
+				    ClientResolved = Table.AddColumn(Expanded, "ClientKey", each if [IncClientID] <> null then [IncClientID] else [ClientID], type text),
+				    Dropped = Table.RemoveColumns(ClientResolved, {"ClientID", "IncClientID"}),
+				    RenClient = Table.RenameColumns(Dropped, {{"ClientKey", "ClientID"}}),
+				    FillUnassigned = Table.ReplaceValue(RenClient, null, "UNASSIGNED", Replacer.ReplaceValue, {"TeamID", "EmployeeID"}),
+				    AddStartDate = Table.AddColumn(FillUnassigned, "StartDate", each Date.From([StartDateTime]), type date),
+				    ContractCols = Table.SelectColumns(stg_SLAContracts, {"ClientID", "SLAType", "Priority", "ContractID", "TargetHours", "CoverageWindow", "EffectiveStartDate", "EffectiveEndDate"}),
+				    ContractRen = Table.RenameColumns(ContractCols, {{"TargetHours", "ContractTargetHours"}}),
+				    MergedC = Table.NestedJoin(AddStartDate, {"ClientID", "SLAType", "Priority"}, ContractRen, {"ClientID", "SLAType", "Priority"}, "Con", JoinKind.LeftOuter),
+				    ExpandedC = Table.ExpandTableColumn(MergedC, "Con", {"ContractID", "ContractTargetHours", "CoverageWindow", "EffectiveStartDate", "EffectiveEndDate"}),
+				    AddEffective = Table.AddColumn(ExpandedC, "EffectiveElapsedHours", each List.Max({0, [ElapsedHours] - [PausedHours]}), type number),
+				    AddBreach = Table.AddColumn(AddEffective, "IsBreached", each [BreachFlag] = "Yes", type logical),
+				    AddContractOutcome = Table.AddColumn(AddBreach, "ContractOutcome", each
+				        if [ContractID] = null or [StartDate] < [EffectiveStartDate] or [StartDate] > [EffectiveEndDate] then "No Contract"
+				        else if [EffectiveElapsedHours] > [ContractTargetHours] then "Breached"
+				        else "Met", type text),
+				    AddAtRisk = Table.AddColumn(AddContractOutcome, "IsAtRisk", each [SLAStatus] <> "Completed" and not [IsBreached] and [EffectiveElapsedHours] >= 0.8 * [TargetHours], type logical),
+				    AddConsumption = Table.AddColumn(AddAtRisk, "SLAConsumptionPct", each if [TargetHours] = null or [TargetHours] = 0 then null else [EffectiveElapsedHours] / [TargetHours], type nullable number),
+				    FillCoverage = Table.ReplaceValue(AddConsumption, null, "No Contract", Replacer.ReplaceValue, {"CoverageWindow"}),
+				    Final = Table.SelectColumns(FillCoverage, {"SLATransactionID", "IncidentID", "SLAType", "SLAStatus", "ClientID", "Priority", "TeamID", "EmployeeID", "ServiceID", "StartDate", "TargetHours", "ElapsedHours", "PausedHours", "EffectiveElapsedHours", "IsBreached", "IsAtRisk", "SLAConsumptionPct", "ContractID", "ContractTargetHours", "CoverageWindow", "ContractOutcome"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,8 @@
+/// Static test role for 'View as' validation.
+role 'Test - Europe Clients'
+	modelPermission: read
+
+	tablePermission DimClient = [Region] = "Europe"
+
+	annotation PBI_Id = 89cf32b20bbb44869e6812526827f434
+

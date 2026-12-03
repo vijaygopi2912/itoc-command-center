@@ -1,0 +1,66 @@
+/// Monthly budget per cost centre (grain: MonthStart + CostCentreID), converted to USD.
+table FactBudget
+	lineageTag: 178c7bc3-cb58-535b-b652-109dc533b9ed
+
+	column MonthStart
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: b4d63016-97bf-53f9-aba5-5725fbc08a25
+		summarizeBy: none
+		sourceColumn: MonthStart
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column CostCentreID
+		dataType: string
+		isHidden
+		lineageTag: 1b38edc1-aca4-5df5-ae4e-67e3acc3d555
+		summarizeBy: none
+		sourceColumn: CostCentreID
+
+		annotation SummarizationSetBy = Automatic
+
+	column BudgetLocal
+		dataType: double
+		formatString: #,0
+		lineageTag: a00b1954-bd08-502e-8e5f-53c5a703f359
+		summarizeBy: none
+		sourceColumn: BudgetLocal
+
+		annotation SummarizationSetBy = Automatic
+
+	column Currency
+		dataType: string
+		lineageTag: 1ffd0337-3123-56f1-8b14-99511ff7f11c
+		summarizeBy: none
+		sourceColumn: Currency
+
+		annotation SummarizationSetBy = Automatic
+
+	column BudgetUSD
+		dataType: double
+		formatString: $#,0
+		lineageTag: eef5f8d7-201e-522c-9f8e-4d10fb8af7d1
+		summarizeBy: none
+		sourceColumn: BudgetUSD
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactBudget = m
+		mode: import
+		source =
+				let
+				    Months = List.Generate(() => #date(2024, 1, 1), each _ <= #date(2026, 12, 1), each Date.AddMonths(_, 1)),
+				    MonthTable = Table.TransformColumnTypes(Table.FromList(Months, Splitter.SplitByNothing(), {"MonthStart"}), {{"MonthStart", type date}}),
+				    CC = Table.SelectColumns(stg_CostCentres, {"CostCentreID", "MonthlyBudget", "Currency", "MonthlyBudgetUSD"}),
+				    Cross = Table.AddColumn(MonthTable, "CC", each CC),
+				    Expanded = Table.ExpandTableColumn(Cross, "CC", {"CostCentreID", "MonthlyBudget", "Currency", "MonthlyBudgetUSD"}, {"CostCentreID", "BudgetLocal", "Currency", "BudgetUSD"}),
+				    Typed = Table.TransformColumnTypes(Expanded, {{"CostCentreID", type text}, {"Currency", type text}, {"BudgetLocal", type number}, {"BudgetUSD", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

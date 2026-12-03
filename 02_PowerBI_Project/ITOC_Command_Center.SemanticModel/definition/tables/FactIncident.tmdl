@@ -1,0 +1,253 @@
+/// One row per incident (grain: IncidentID). Opened date is the active date relationship; resolved date is inactive.
+table FactIncident
+	lineageTag: 2c3905fb-16c9-516e-9f82-f9e3104e64bf
+
+	refreshPolicy
+		policyType: basic
+		rollingWindowGranularity: year
+		rollingWindowPeriods: 5
+		incrementalGranularity: month
+		incrementalPeriods: 3
+		sourceExpression =
+			let
+			    Source = stg_Incidents,
+			    // Incremental refresh filter (RangeStart / RangeEnd are managed by the Service)
+			    IncrementalWindow = Table.SelectRows(Source, each [OpenedDateTime] >= RangeStart and [OpenedDateTime] < RangeEnd),
+			    AsOfDT = DateTime.From(DataAsOfDate) + #duration(0, 23, 59, 59),
+			    FillUnassigned = Table.ReplaceValue(IncrementalWindow, null, "UNASSIGNED", Replacer.ReplaceValue, {"AssignmentGroupID", "AssignedToEmployeeID"}),
+			    AddOpened = Table.AddColumn(FillUnassigned, "OpenedDate", each Date.From([OpenedDateTime]), type date),
+			    AddHour = Table.AddColumn(AddOpened, "OpenedHour", each Time.Hour([OpenedDateTime]), Int64.Type),
+			    AddResolved = Table.AddColumn(AddHour, "ResolvedDate", each if [ResolvedDateTime] = null then null else Date.From([ResolvedDateTime]), type nullable date),
+			    AddResHours = Table.AddColumn(AddResolved, "ResolutionHours", each fnHoursBetween([OpenedDateTime], [ResolvedDateTime]), type nullable number),
+			    AddIsResolved = Table.AddColumn(AddResHours, "IsResolved", each [ResolvedDateTime] <> null, type logical),
+			    AddBacklog = Table.AddColumn(AddIsResolved, "IsBacklog", each List.Contains({"New", "In Progress", "On Hold", "Reopened"}, [Status]), type logical),
+			    AddReopened = Table.AddColumn(AddBacklog, "IsReopened", each [Status] = "Reopened", type logical),
+			    AddVIP = Table.AddColumn(AddReopened, "IsVIP", each [VIPFlag] = "Yes", type logical),
+			    AddAge = Table.AddColumn(AddVIP, "AgeDays", each if [IsBacklog] then Duration.Days(DataAsOfDate - [OpenedDate]) else null, Int64.Type),
+			    AddBucket = Table.AddColumn(AddAge, "AgeBucket", each fnAgeBucket([AgeDays]), type text),
+			    AddBucketSort = Table.AddColumn(AddBucket, "AgeBucketSort", each fnAgeBucketSort([AgeDays]), Int64.Type),
+			    AddDQ = Table.AddColumn(AddBucketSort, "DQ_ResolvedAfterAsOf", each [ResolvedDateTime] <> null and [ResolvedDateTime] > AsOfDT, type logical),
+			    // Drop raw datetime columns: high cardinality, not needed for analysis (date + hour kept)
+			    Final = Table.SelectColumns(AddDQ, {"IncidentID", "ClientID", "ServiceID", "Priority", "Status", "Category", "Channel", "AssignmentGroupID", "AssignedToEmployeeID", "OpenedDate", "OpenedHour", "ResolvedDate", "ResolutionHours", "ReassignmentCount", "IsResolved", "IsBacklog", "IsReopened", "IsVIP", "AgeDays", "AgeBucket", "AgeBucketSort", "DQ_ResolvedAfterAsOf"})
+			in
+			    Final
+
+	column IncidentID
+		dataType: string
+		lineageTag: f1b39cc6-58a5-5aa6-a01a-d9ba310379c4
+		summarizeBy: none
+		sourceColumn: IncidentID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientID
+		dataType: string
+		isHidden
+		lineageTag: 2f3103ea-5e4d-59f8-a495-88aa94fe8ad7
+		summarizeBy: none
+		sourceColumn: ClientID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceID
+		dataType: string
+		isHidden
+		lineageTag: e2bbb3e1-86ba-50a1-8a3a-72307af93150
+		summarizeBy: none
+		sourceColumn: ServiceID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Priority
+		dataType: string
+		isHidden
+		lineageTag: e0f6aa6f-cfa3-5320-a264-366c1a02a883
+		summarizeBy: none
+		sourceColumn: Priority
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: 1ea4331c-f8b0-529c-9070-d6aec02b6090
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Category
+		dataType: string
+		lineageTag: b2662b94-7931-557c-9fbb-3068ac8792de
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = Automatic
+
+	column Channel
+		dataType: string
+		lineageTag: e7acd01c-2fa1-58f0-933d-3f1cad72e601
+		summarizeBy: none
+		sourceColumn: Channel
+
+		annotation SummarizationSetBy = Automatic
+
+	column AssignmentGroupID
+		dataType: string
+		isHidden
+		lineageTag: e7999532-282e-5bcf-95e1-1efabea12781
+		summarizeBy: none
+		sourceColumn: AssignmentGroupID
+
+		annotation SummarizationSetBy = Automatic
+
+	column AssignedToEmployeeID
+		dataType: string
+		isHidden
+		lineageTag: d9feb19b-f334-5e0b-929f-72933e018988
+		summarizeBy: none
+		sourceColumn: AssignedToEmployeeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column OpenedDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: f79e7694-bea0-502f-957f-b10437dd7d8d
+		summarizeBy: none
+		sourceColumn: OpenedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column OpenedHour
+		dataType: int64
+		lineageTag: 6f24c473-df8f-5f59-8298-f591cdd8f513
+		summarizeBy: none
+		sourceColumn: OpenedHour
+
+		annotation SummarizationSetBy = Automatic
+
+	column ResolvedDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 4bbad5bd-ee01-5483-9ce3-dc10b617694b
+		summarizeBy: none
+		sourceColumn: ResolvedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ResolutionHours
+		dataType: double
+		lineageTag: bbd024c3-3f48-542e-ab52-0dbf28c5349e
+		summarizeBy: none
+		sourceColumn: ResolutionHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column ReassignmentCount
+		dataType: int64
+		lineageTag: 3fff1073-815a-5af5-9065-7851cde12762
+		summarizeBy: none
+		sourceColumn: ReassignmentCount
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsResolved
+		dataType: boolean
+		lineageTag: 4c34c1a0-0d05-5ce8-9e0d-7c20be1d9463
+		summarizeBy: none
+		sourceColumn: IsResolved
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsBacklog
+		dataType: boolean
+		lineageTag: f5329c35-587f-517f-b341-f7f5be7ae463
+		summarizeBy: none
+		sourceColumn: IsBacklog
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsReopened
+		dataType: boolean
+		lineageTag: 395acb6c-ccde-5c8d-93d1-cb79f50b7faa
+		summarizeBy: none
+		sourceColumn: IsReopened
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsVIP
+		dataType: boolean
+		lineageTag: 2ad60dfa-eb2e-5502-84ba-ea54f1dc5d0c
+		summarizeBy: none
+		sourceColumn: IsVIP
+
+		annotation SummarizationSetBy = Automatic
+
+	column AgeDays
+		dataType: int64
+		lineageTag: 5cfe0345-3596-5293-9adc-116de3ad3f63
+		summarizeBy: none
+		sourceColumn: AgeDays
+
+		annotation SummarizationSetBy = Automatic
+
+	column AgeBucket
+		dataType: string
+		lineageTag: c374ee70-f36d-59e2-af3c-2b2946dcd097
+		summarizeBy: none
+		sourceColumn: AgeBucket
+		sortByColumn: AgeBucketSort
+
+		annotation SummarizationSetBy = Automatic
+
+	column AgeBucketSort
+		dataType: int64
+		isHidden
+		lineageTag: f851c383-c2dc-5d6c-b011-314fa3a0199d
+		summarizeBy: none
+		sourceColumn: AgeBucketSort
+
+		annotation SummarizationSetBy = Automatic
+
+	column DQ_ResolvedAfterAsOf
+		dataType: boolean
+		lineageTag: 8968c6d2-bbc5-52cb-9189-b1002e3abefc
+		summarizeBy: none
+		sourceColumn: DQ_ResolvedAfterAsOf
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactIncident = m
+		mode: import
+		source =
+				let
+				    Source = stg_Incidents,
+				    // Incremental refresh filter (RangeStart / RangeEnd are managed by the Service)
+				    IncrementalWindow = Table.SelectRows(Source, each [OpenedDateTime] >= RangeStart and [OpenedDateTime] < RangeEnd),
+				    AsOfDT = DateTime.From(DataAsOfDate) + #duration(0, 23, 59, 59),
+				    FillUnassigned = Table.ReplaceValue(IncrementalWindow, null, "UNASSIGNED", Replacer.ReplaceValue, {"AssignmentGroupID", "AssignedToEmployeeID"}),
+				    AddOpened = Table.AddColumn(FillUnassigned, "OpenedDate", each Date.From([OpenedDateTime]), type date),
+				    AddHour = Table.AddColumn(AddOpened, "OpenedHour", each Time.Hour([OpenedDateTime]), Int64.Type),
+				    AddResolved = Table.AddColumn(AddHour, "ResolvedDate", each if [ResolvedDateTime] = null then null else Date.From([ResolvedDateTime]), type nullable date),
+				    AddResHours = Table.AddColumn(AddResolved, "ResolutionHours", each fnHoursBetween([OpenedDateTime], [ResolvedDateTime]), type nullable number),
+				    AddIsResolved = Table.AddColumn(AddResHours, "IsResolved", each [ResolvedDateTime] <> null, type logical),
+				    AddBacklog = Table.AddColumn(AddIsResolved, "IsBacklog", each List.Contains({"New", "In Progress", "On Hold", "Reopened"}, [Status]), type logical),
+				    AddReopened = Table.AddColumn(AddBacklog, "IsReopened", each [Status] = "Reopened", type logical),
+				    AddVIP = Table.AddColumn(AddReopened, "IsVIP", each [VIPFlag] = "Yes", type logical),
+				    AddAge = Table.AddColumn(AddVIP, "AgeDays", each if [IsBacklog] then Duration.Days(DataAsOfDate - [OpenedDate]) else null, Int64.Type),
+				    AddBucket = Table.AddColumn(AddAge, "AgeBucket", each fnAgeBucket([AgeDays]), type text),
+				    AddBucketSort = Table.AddColumn(AddBucket, "AgeBucketSort", each fnAgeBucketSort([AgeDays]), Int64.Type),
+				    AddDQ = Table.AddColumn(AddBucketSort, "DQ_ResolvedAfterAsOf", each [ResolvedDateTime] <> null and [ResolvedDateTime] > AsOfDT, type logical),
+				    // Drop raw datetime columns: high cardinality, not needed for analysis (date + hour kept)
+				    Final = Table.SelectColumns(AddDQ, {"IncidentID", "ClientID", "ServiceID", "Priority", "Status", "Category", "Channel", "AssignmentGroupID", "AssignedToEmployeeID", "OpenedDate", "OpenedHour", "ResolvedDate", "ResolutionHours", "ReassignmentCount", "IsResolved", "IsBacklog", "IsReopened", "IsVIP", "AgeDays", "AgeBucket", "AgeBucketSort", "DQ_ResolvedAfterAsOf"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

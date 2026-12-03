@@ -1,0 +1,121 @@
+/// Monthly workforce allocation (grain: MonthStart + EmployeeID). TeamID is the team the engineer was in that month (historical assignment). Labour cost = hours x role rate (assumption).
+table FactWorkforce
+	lineageTag: e11bced0-be31-588a-9525-b367a4a71734
+
+	column MonthStart
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 8f62f771-5e5c-518a-b51e-a5bb52e69dad
+		summarizeBy: none
+		sourceColumn: MonthStart
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column PeriodDateRaw
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 013de7f0-4f09-547c-ba9c-c64267d7edd8
+		summarizeBy: none
+		sourceColumn: PeriodDateRaw
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column EmployeeID
+		dataType: string
+		isHidden
+		lineageTag: 5de76c93-6c95-59b0-b22e-c75b9900d171
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamID
+		dataType: string
+		isHidden
+		lineageTag: c3e4eae8-5648-5a66-9b97-eca72f3d46c4
+		summarizeBy: none
+		sourceColumn: TeamID
+
+		annotation SummarizationSetBy = Automatic
+
+	column CapacityStatus
+		dataType: string
+		lineageTag: 39ff3099-8055-5a0d-a71e-0e093ed93ef2
+		summarizeBy: none
+		sourceColumn: CapacityStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column AvailableHours
+		dataType: double
+		lineageTag: 6ce5f4d7-763b-51cf-b290-62b5062b5b14
+		summarizeBy: none
+		sourceColumn: AvailableHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column AllocatedHours
+		dataType: double
+		lineageTag: dbbe9b6f-e020-5fa1-b981-321171507ee8
+		summarizeBy: none
+		sourceColumn: AllocatedHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column OvertimeHours
+		dataType: double
+		lineageTag: 401f66fc-a177-529e-8edb-5a802ea9c796
+		summarizeBy: none
+		sourceColumn: OvertimeHours
+
+		annotation SummarizationSetBy = Automatic
+
+	column HourlyRateUSD
+		dataType: double
+		lineageTag: 8a148caa-df67-5354-8651-70b784f3a2ef
+		summarizeBy: none
+		sourceColumn: HourlyRateUSD
+
+		annotation SummarizationSetBy = Automatic
+
+	column LabourCostUSD
+		dataType: double
+		formatString: $#,0
+		lineageTag: dccd4aca-0d48-5e65-bb33-cf5d225f85fe
+		summarizeBy: none
+		sourceColumn: LabourCostUSD
+
+		annotation SummarizationSetBy = Automatic
+
+	column OvertimeCostUSD
+		dataType: double
+		formatString: $#,0
+		lineageTag: bf6db0a8-dcb8-555a-8594-c13c4a0f1cd6
+		summarizeBy: none
+		sourceColumn: OvertimeCostUSD
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactWorkforce = m
+		mode: import
+		source =
+				let
+				    Source = stg_WorkforceAllocation,
+				    Emp = Table.SelectColumns(stg_Employees, {"EmployeeID", "Role"}),
+				    Merged = Table.NestedJoin(Source, {"EmployeeID"}, Emp, {"EmployeeID"}, "Emp", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Merged, "Emp", {"Role"}),
+				    MergedRate = Table.NestedJoin(Expanded, {"Role"}, RateCard, {"Role"}, "Rate", JoinKind.LeftOuter),
+				    ExpandedRate = Table.ExpandTableColumn(MergedRate, "Rate", {"HourlyRateUSD"}),
+				    AddOTCost = Table.AddColumn(ExpandedRate, "OvertimeCostUSD", each [OvertimeHours] * [HourlyRateUSD] * OvertimeMultiplier, type number),
+				    AddCost = Table.AddColumn(AddOTCost, "LabourCostUSD", each [AllocatedHours] * [HourlyRateUSD] + [OvertimeCostUSD], type number),
+				    Final = Table.SelectColumns(AddCost, {"MonthStart", "PeriodDateRaw", "EmployeeID", "TeamID", "CapacityStatus", "AvailableHours", "AllocatedHours", "OvertimeHours", "HourlyRateUSD", "LabourCostUSD", "OvertimeCostUSD"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

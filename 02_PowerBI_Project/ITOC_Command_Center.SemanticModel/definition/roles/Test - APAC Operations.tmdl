@@ -1,0 +1,8 @@
+/// Static test role for 'View as' validation.
+role 'Test - APAC Operations'
+	modelPermission: read
+
+	tablePermission DimRegion = [Region] = "APAC"
+
+	annotation PBI_Id = 49075ebb584844168bfabbc7bcbd85e5
+

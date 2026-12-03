@@ -1,0 +1,10 @@
+/// Dynamic: sees only teams and cost centres in the region mapped to their login.
+role 'Operations Region Manager'
+	modelPermission: read
+
+	tablePermission DimRegion = [Region] IN CALCULATETABLE ( VALUES ( SecurityUserRegion[Region] ), SecurityUserRegion[UserPrincipalName] = USERPRINCIPALNAME () )
+
+	tablePermission SecurityUserRegion = [UserPrincipalName] = USERPRINCIPALNAME ()
+
+	annotation PBI_Id = 6b59b90563cd4053b3b8ed45329eb141
+

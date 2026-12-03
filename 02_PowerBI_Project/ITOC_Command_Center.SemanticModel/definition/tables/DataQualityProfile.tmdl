@@ -1,0 +1,80 @@
+/// Row/key/null profile of key tables before (Raw) and after (Clean) transformation.
+table DataQualityProfile
+	lineageTag: c87aa897-390b-5d99-bd56-252c08cc0bb4
+
+	column TableName
+		dataType: string
+		lineageTag: f3d66be0-bcc0-5af4-bf7a-1dcce44ec7bb
+		summarizeBy: none
+		sourceColumn: TableName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Stage
+		dataType: string
+		lineageTag: 82cb7eef-29e8-5ee6-ad86-c2116f97062d
+		summarizeBy: none
+		sourceColumn: Stage
+
+		annotation SummarizationSetBy = Automatic
+
+	column RowCount
+		dataType: int64
+		lineageTag: ddbaf900-90dd-5e4d-a9cd-009984c63525
+		summarizeBy: none
+		sourceColumn: RowCount
+
+		annotation SummarizationSetBy = Automatic
+
+	column DuplicateKeyRows
+		dataType: int64
+		lineageTag: a0a94dfd-ffd7-5ae5-9548-3c1df3e38748
+		summarizeBy: none
+		sourceColumn: DuplicateKeyRows
+
+		annotation SummarizationSetBy = Automatic
+
+	column NullKeyRows
+		dataType: int64
+		lineageTag: 3db34236-b8ee-53c8-844a-f68bc10e735b
+		summarizeBy: none
+		sourceColumn: NullKeyRows
+
+		annotation SummarizationSetBy = Automatic
+
+	column NullCells
+		dataType: int64
+		lineageTag: af8615cf-0b82-59af-8f71-a494de661b4a
+		summarizeBy: none
+		sourceColumn: NullCells
+
+		annotation SummarizationSetBy = Automatic
+
+	column ColumnCount
+		dataType: int64
+		lineageTag: 8b830f78-ab65-5341-8c28-fbeeedfca050
+		summarizeBy: none
+		sourceColumn: ColumnCount
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DataQualityProfile = m
+		mode: import
+		source =
+				let
+				    Profiles = Table.Combine({
+				        fnDQProfile(Raw_Incidents, "Incidents", "1 Raw", {"IncidentID"}),
+				        fnDQProfile(stg_Incidents, "Incidents", "2 Clean", {"IncidentID"}),
+				        fnDQProfile(Raw_SLATransactions, "SLATransactions", "1 Raw", {"IncidentID", "SLAType"}),
+				        fnDQProfile(fnRemoveDuplicateKeys(stg_SLATransactions, {"IncidentID", "SLAType"}, "StartDateTime"), "SLATransactions", "2 Clean", {"IncidentID", "SLAType"}),
+				        fnDQProfile(Raw_SLAContracts, "SLAContracts", "1 Raw", {"ClientID", "SLAType", "Priority"}),
+				        fnDQProfile(stg_SLAContracts, "SLAContracts", "2 Clean", {"ClientID", "SLAType", "Priority"}),
+				        fnDQProfile(Raw_Employees, "Employees", "1 Raw", {"EmployeeID"}),
+				        fnDQProfile(Raw_WorkforceAllocation, "WorkforceAllocation", "1 Raw", {"MonthStart", "EmployeeID"}),
+				        fnDQProfile(stg_WorkforceAllocation, "WorkforceAllocation", "2 Clean", {"MonthStart", "EmployeeID"})
+				    })
+				in
+				    Profiles
+
+	annotation PBI_ResultType = Table
+

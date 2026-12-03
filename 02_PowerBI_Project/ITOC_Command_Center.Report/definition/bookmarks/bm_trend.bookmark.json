@@ -1,0 +1,51 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.2.0/schema.json",
+  "displayName": "SLA - Trend view",
+  "name": "bm_trend",
+  "options": {
+    "targetVisualNames": [
+      "v_sla_combo",
+      "v_sla_table",
+      "bm_btn_chart_on",
+      "bm_btn_table_on"
+    ],
+    "suppressActiveSection": true,
+    "suppressData": true
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "p2_sla",
+    "sections": {
+      "p2_sla": {
+        "visualContainers": {
+          "v_sla_combo": {
+            "singleVisual": {
+              "visualType": "lineClusteredColumnComboChart"
+            }
+          },
+          "v_sla_table": {
+            "singleVisual": {
+              "visualType": "tableEx",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          },
+          "bm_btn_chart_on": {
+            "singleVisual": {
+              "visualType": "actionButton"
+            }
+          },
+          "bm_btn_table_on": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "display": {
+                "mode": "hidden"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

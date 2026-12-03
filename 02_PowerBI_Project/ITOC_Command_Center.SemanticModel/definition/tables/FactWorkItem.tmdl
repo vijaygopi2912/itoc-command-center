@@ -1,0 +1,110 @@
+/// APPEND of incidents, service requests and changes into one unified work-item fact (grain: WorkItemID + WorkItemType).
+table FactWorkItem
+	lineageTag: 1fdbf5bc-0843-5951-8c0e-214e242095d9
+
+	column WorkItemID
+		dataType: string
+		lineageTag: 2a832571-7542-5faf-bed6-03b91a9620cc
+		summarizeBy: none
+		sourceColumn: WorkItemID
+
+		annotation SummarizationSetBy = Automatic
+
+	column WorkItemType
+		dataType: string
+		lineageTag: 0fe1bc84-ff49-59c0-8e08-fe2448a65e5b
+		summarizeBy: none
+		sourceColumn: WorkItemType
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientID
+		dataType: string
+		isHidden
+		lineageTag: 8570ce6c-ce4c-56a3-9b4e-d924e2c91ea8
+		summarizeBy: none
+		sourceColumn: ClientID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceID
+		dataType: string
+		isHidden
+		lineageTag: 4b089e7b-14b7-543e-9da9-26f48233a541
+		summarizeBy: none
+		sourceColumn: ServiceID
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamID
+		dataType: string
+		isHidden
+		lineageTag: e9b71162-fa0f-5569-b363-b0f8f871fb6a
+		summarizeBy: none
+		sourceColumn: TeamID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: 27f5908f-efaa-5bcd-9a04-4678900491f1
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column CreatedDate
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: d98c9b2e-8290-5310-be1f-16a1024c068a
+		summarizeBy: none
+		sourceColumn: CreatedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ClosedDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 9f656a51-9c89-5e1b-a8c8-48394657d3b0
+		summarizeBy: none
+		sourceColumn: ClosedDate
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column CycleTimeHours
+		dataType: double
+		lineageTag: 861ea710-539b-5c3e-9c9c-ec7fd59bcb41
+		summarizeBy: none
+		sourceColumn: CycleTimeHours
+
+		annotation SummarizationSetBy = Automatic
+
+	partition FactWorkItem = m
+		mode: import
+		source =
+				let
+				    Inc0 = Table.SelectColumns(stg_Incidents, {"IncidentID", "ClientID", "ServiceID", "AssignmentGroupID", "OpenedDateTime", "ResolvedDateTime", "Status"}),
+				    Inc1 = Table.RenameColumns(Inc0, {{"IncidentID", "WorkItemID"}, {"AssignmentGroupID", "TeamID"}, {"OpenedDateTime", "CreatedDateTime"}, {"ResolvedDateTime", "ClosedDateTime"}}),
+				    Inc2 = Table.AddColumn(Inc1, "WorkItemType", each "Incident", type text),
+				    Req0 = Table.SelectColumns(stg_ServiceRequests, {"RequestID", "ClientID", "ServiceID", "AssignmentGroupID", "CreatedDateTime", "CompletedDateTime", "Status"}),
+				    Req1 = Table.RenameColumns(Req0, {{"RequestID", "WorkItemID"}, {"AssignmentGroupID", "TeamID"}, {"CompletedDateTime", "ClosedDateTime"}}),
+				    Req2 = Table.AddColumn(Req1, "WorkItemType", each "Service Request", type text),
+				    Chg0 = Table.SelectColumns(stg_ChangeRequests, {"ChangeID", "ClientID", "ServiceID", "AssignmentGroupID", "CreatedDateTime", "ChangeStatus"}),
+				    Chg1 = Table.RenameColumns(Chg0, {{"ChangeID", "WorkItemID"}, {"AssignmentGroupID", "TeamID"}, {"ChangeStatus", "Status"}}),
+				    Chg2 = Table.AddColumn(Table.AddColumn(Chg1, "ClosedDateTime", each null, type nullable datetime), "WorkItemType", each "Change", type text),
+				    Appended = Table.Combine({Inc2, Req2, Chg2}),
+				    FillUnassigned = Table.ReplaceValue(Appended, null, "UNASSIGNED", Replacer.ReplaceValue, {"TeamID"}),
+				    AddCreated = Table.AddColumn(FillUnassigned, "CreatedDate", each Date.From([CreatedDateTime]), type date),
+				    AddClosed = Table.AddColumn(AddCreated, "ClosedDate", each if [ClosedDateTime] = null then null else Date.From([ClosedDateTime]), type nullable date),
+				    AddCycle = Table.AddColumn(AddClosed, "CycleTimeHours", each fnHoursBetween([CreatedDateTime], [ClosedDateTime]), type nullable number),
+				    Final = Table.TransformColumnTypes(Table.SelectColumns(AddCycle, {"WorkItemID", "WorkItemType", "ClientID", "ServiceID", "TeamID", "Status", "CreatedDate", "ClosedDate", "CycleTimeHours"}), {{"WorkItemID", type text}, {"ClientID", type text}, {"ServiceID", type text}, {"TeamID", type text}, {"Status", type text}})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

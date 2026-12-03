@@ -1,0 +1,225 @@
+/// Date dimension 2024-01-01 to 2027-12-31, enriched with the business calendar. Marked as date table.
+table DimDate
+	lineageTag: a1ae0e0b-6fdf-5d7b-8928-f877f729748f
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 8d3d2f2b-85b9-59a4-9cfe-2c151d50fd5a
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		lineageTag: 83302165-4207-5ba9-b5b5-cd4a2dc420e5
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column QuarterNo
+		dataType: int64
+		isHidden
+		lineageTag: b7555f4d-b07d-5add-a62f-4622b7dfe8da
+		summarizeBy: none
+		sourceColumn: QuarterNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quarter
+		dataType: string
+		lineageTag: 7f37f9b7-c78a-59b0-9a5c-1ced0fe94233
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearQuarter
+		dataType: string
+		lineageTag: dbb62101-8657-56c4-8ac2-0bacaff438e7
+		summarizeBy: none
+		sourceColumn: YearQuarter
+		sortByColumn: YearQuarterSort
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearQuarterSort
+		dataType: int64
+		isHidden
+		lineageTag: e728dfc1-bb1b-56ca-b295-0cf64ef96140
+		summarizeBy: none
+		sourceColumn: YearQuarterSort
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthNo
+		dataType: int64
+		isHidden
+		lineageTag: fab8d1e6-c187-5140-a62d-ec1156bc378b
+		summarizeBy: none
+		sourceColumn: MonthNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthName
+		dataType: string
+		lineageTag: 36f8e9a5-6c2a-5a0e-a77d-363e557c748c
+		summarizeBy: none
+		sourceColumn: MonthName
+		sortByColumn: MonthNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthShort
+		dataType: string
+		lineageTag: 4b852a2b-3653-552d-bda4-2757c906e959
+		summarizeBy: none
+		sourceColumn: MonthShort
+		sortByColumn: MonthNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonth
+		dataType: string
+		lineageTag: d81ef2a5-c56f-53d1-81fe-c1d2d8f0f483
+		summarizeBy: none
+		sourceColumn: YearMonth
+		sortByColumn: YearMonthSort
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthSort
+		dataType: int64
+		isHidden
+		lineageTag: 227cf046-c82f-5c26-9631-5f9d3fe6e352
+		summarizeBy: none
+		sourceColumn: YearMonthSort
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthStart
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 39d5a78f-1757-503a-959f-3529db892cec
+		summarizeBy: none
+		sourceColumn: MonthStart
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column WeekStart
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 8aa1c38d-5209-599e-86f6-bf26785c5992
+		summarizeBy: none
+		sourceColumn: WeekStart
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DayOfWeekNo
+		dataType: int64
+		isHidden
+		lineageTag: 02f89f23-6eb2-5f80-ab82-e899249d7ec8
+		summarizeBy: none
+		sourceColumn: DayOfWeekNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column DayName
+		dataType: string
+		lineageTag: 9eb92668-e19d-5969-adb8-17f96a998783
+		summarizeBy: none
+		sourceColumn: DayName
+		sortByColumn: DayOfWeekNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsWeekend
+		dataType: boolean
+		lineageTag: d2418024-12e8-5237-acfc-86e75902960a
+		summarizeBy: none
+		sourceColumn: IsWeekend
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsBusinessDay
+		dataType: boolean
+		lineageTag: 6aee037c-93ae-5603-a3e9-f6913fb5df81
+		summarizeBy: none
+		sourceColumn: IsBusinessDay
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsPublicHoliday
+		dataType: boolean
+		lineageTag: 2cd28957-bbe7-5542-9044-b5524e649b9c
+		summarizeBy: none
+		sourceColumn: IsPublicHoliday
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsAfterDataAsOf
+		dataType: boolean
+		lineageTag: f41b6a1f-3e28-5eb9-9323-2a844f683290
+		summarizeBy: none
+		sourceColumn: IsAfterDataAsOf
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthOffset
+		dataType: int64
+		lineageTag: 25371552-10d1-5400-8f7d-ea7e752106fa
+		summarizeBy: none
+		sourceColumn: MonthOffset
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimDate = m
+		mode: import
+		source =
+				let
+				    StartDate = #date(2024, 1, 1),
+				    EndDate = #date(2027, 12, 31),
+				    Dates = List.Dates(StartDate, Duration.Days(EndDate - StartDate) + 1, #duration(1, 0, 0, 0)),
+				    DateTable = Table.TransformColumnTypes(Table.FromList(Dates, Splitter.SplitByNothing(), {"Date"}), {{"Date", type date}}),
+				    Cal0 = Table.TransformColumnTypes(Raw_BusinessCalendar, {{"CalendarDate", type date}}),
+				    Cal1 = fnCleanText(Cal0, {"PublicHolidayFlag"}),
+				    Cal2 = fnRemoveDuplicateKeys(Table.SelectColumns(Cal1, {"CalendarDate", "IsBusinessDay", "PublicHolidayFlag"}), {"CalendarDate"}, null),
+				    Merged = Table.NestedJoin(DateTable, {"Date"}, Cal2, {"CalendarDate"}, "Cal", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Merged, "Cal", {"IsBusinessDay", "PublicHolidayFlag"}, {"SrcBusinessDay", "SrcHoliday"}),
+				    AddYear = Table.AddColumn(Expanded, "Year", each Date.Year([Date]), Int64.Type),
+				    AddQNo = Table.AddColumn(AddYear, "QuarterNo", each Date.QuarterOfYear([Date]), Int64.Type),
+				    AddQ = Table.AddColumn(AddQNo, "Quarter", each "Q" & Text.From([QuarterNo]), type text),
+				    AddYQ = Table.AddColumn(AddQ, "YearQuarter", each Text.From([Year]) & " Q" & Text.From([QuarterNo]), type text),
+				    AddYQS = Table.AddColumn(AddYQ, "YearQuarterSort", each [Year] * 10 + [QuarterNo], Int64.Type),
+				    AddMNo = Table.AddColumn(AddYQS, "MonthNo", each Date.Month([Date]), Int64.Type),
+				    AddMName = Table.AddColumn(AddMNo, "MonthName", each Date.MonthName([Date], "en-US"), type text),
+				    AddMShort = Table.AddColumn(AddMName, "MonthShort", each Text.Start([MonthName], 3), type text),
+				    AddYM = Table.AddColumn(AddMShort, "YearMonth", each [MonthShort] & " " & Text.From([Year]), type text),
+				    AddYMS = Table.AddColumn(AddYM, "YearMonthSort", each [Year] * 100 + [MonthNo], Int64.Type),
+				    AddMStart = Table.AddColumn(AddYMS, "MonthStart", each Date.StartOfMonth([Date]), type date),
+				    AddWeek = Table.AddColumn(AddMStart, "WeekStart", each Date.StartOfWeek([Date], Day.Monday), type date),
+				    AddDow = Table.AddColumn(AddWeek, "DayOfWeekNo", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    AddDName = Table.AddColumn(AddDow, "DayName", each Date.DayOfWeekName([Date], "en-US"), type text),
+				    AddWeekend = Table.AddColumn(AddDName, "IsWeekend", each [DayOfWeekNo] >= 6, type logical),
+				    AddBiz = Table.AddColumn(AddWeekend, "IsBusinessDay", each if [SrcBusinessDay] = null then not [IsWeekend] else [SrcBusinessDay] = true, type logical),
+				    AddHol = Table.AddColumn(AddBiz, "IsPublicHoliday", each [SrcHoliday] = "Yes", type logical),
+				    AddFuture = Table.AddColumn(AddHol, "IsAfterDataAsOf", each [Date] > DataAsOfDate, type logical),
+				    AddOffset = Table.AddColumn(AddFuture, "MonthOffset", each ([Year] - Date.Year(DataAsOfDate)) * 12 + [MonthNo] - Date.Month(DataAsOfDate), Int64.Type),
+				    Final = Table.RemoveColumns(AddOffset, {"SrcBusinessDay", "SrcHoliday"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

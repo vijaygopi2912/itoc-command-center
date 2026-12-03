@@ -1,0 +1,74 @@
+/// Cost centre dimension (grain: CostCentreID) with USD budget.
+table DimCostCentre
+	lineageTag: 7d2239d1-c89d-52bb-994f-fedec3a30b54
+
+	column CostCentreID
+		dataType: string
+		lineageTag: dcca1382-08de-5502-9098-d8489c40f374
+		summarizeBy: none
+		sourceColumn: CostCentreID
+
+		annotation SummarizationSetBy = Automatic
+
+	column CostCentreName
+		dataType: string
+		lineageTag: 8c7c6ae0-9deb-5e91-9df2-3d6114fa40f0
+		summarizeBy: none
+		sourceColumn: CostCentreName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		isHidden
+		lineageTag: 0701ac4b-f5d3-5f33-ae57-1cb0bdda4f9a
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column Currency
+		dataType: string
+		lineageTag: b32573f3-27e0-5adb-b5a2-01a6f2006bc8
+		summarizeBy: none
+		sourceColumn: Currency
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthlyBudget
+		dataType: double
+		formatString: #,0
+		lineageTag: d6486fe9-3eb7-53dd-8b1f-a2e530cd16c4
+		summarizeBy: none
+		sourceColumn: MonthlyBudget
+
+		annotation SummarizationSetBy = Automatic
+
+	column RateToUSD
+		dataType: double
+		lineageTag: e36c2966-1f12-5f3e-a302-5c7e9c1cf8cd
+		summarizeBy: none
+		sourceColumn: RateToUSD
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthlyBudgetUSD
+		dataType: double
+		formatString: $#,0
+		lineageTag: d80a083d-2751-56e7-a8ea-b6391829a974
+		summarizeBy: none
+		sourceColumn: MonthlyBudgetUSD
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimCostCentre = m
+		mode: import
+		source =
+				let
+				    Source = stg_CostCentres,
+				    Final = Table.SelectColumns(Source, {"CostCentreID", "CostCentreName", "Region", "Currency", "MonthlyBudget", "RateToUSD", "MonthlyBudgetUSD"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

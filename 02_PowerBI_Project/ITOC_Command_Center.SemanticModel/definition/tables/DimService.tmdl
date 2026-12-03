@@ -1,0 +1,62 @@
+/// Business service dimension (grain: ServiceID).
+table DimService
+	lineageTag: 013ce610-aca8-5820-925a-5514b7d4db29
+
+	column ServiceID
+		dataType: string
+		lineageTag: 428919ed-2454-5b83-b83e-c137b10a50e9
+		summarizeBy: none
+		sourceColumn: ServiceID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceName
+		dataType: string
+		lineageTag: d3f83ea2-3b19-56c5-94ba-b6033441154f
+		summarizeBy: none
+		sourceColumn: ServiceName
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceCategory
+		dataType: string
+		lineageTag: a09dcb5f-a725-5006-b92a-9e790d9274bf
+		summarizeBy: none
+		sourceColumn: ServiceCategory
+
+		annotation SummarizationSetBy = Automatic
+
+	column Criticality
+		dataType: string
+		lineageTag: 50a98dcc-b7c5-5b4e-8e62-e445dd600b7d
+		summarizeBy: none
+		sourceColumn: Criticality
+
+		annotation SummarizationSetBy = Automatic
+
+	column HostingModel
+		dataType: string
+		lineageTag: 727d39eb-420a-58ac-8be8-8df178160bac
+		summarizeBy: none
+		sourceColumn: HostingModel
+
+		annotation SummarizationSetBy = Automatic
+
+	column ServiceStatus
+		dataType: string
+		lineageTag: 8e01de29-a566-5cf8-b083-0070b4571717
+		summarizeBy: none
+		sourceColumn: ServiceStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimService = m
+		mode: import
+		source =
+				let
+				    Source = stg_Services
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

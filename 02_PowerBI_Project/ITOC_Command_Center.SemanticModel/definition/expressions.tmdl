@@ -1,0 +1,449 @@
+/// Folder that holds the three ITOC workbooks (must end with a backslash).
+expression DataFolder = "C:\ITOC\01_Raw_Data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 29165c17-4656-5906-9bb1-31e120de2c42
+
+	annotation PBI_ResultType = Text
+
+/// Extract date of the source data; used for ageing and data-quality checks.
+expression DataAsOfDate = #date(2026, 11, 15) meta [IsParameterQuery=true, Type="Date", IsParameterQueryRequired=true]
+	lineageTag: 2fc07b0d-0fa9-5024-94bf-8c2026ed9fe9
+
+	annotation PBI_ResultType = Date
+
+	annotation PBI_NavigationStepName = Navigation
+
+/// Incremental refresh window start (managed by the Power BI Service after publish).
+expression RangeStart = #datetime(2024, 1, 1, 0, 0, 0) meta [IsParameterQuery=true, Type="DateTime", IsParameterQueryRequired=true]
+	lineageTag: 6c7c6bdc-9754-55de-9eaf-dfeaf70c0d92
+
+	annotation PBI_ResultType = DateTime
+
+	annotation PBI_NavigationStepName = Navigation
+
+/// Incremental refresh window end (managed by the Power BI Service after publish).
+expression RangeEnd = #datetime(2027, 1, 1, 0, 0, 0) meta [IsParameterQuery=true, Type="DateTime", IsParameterQueryRequired=true]
+	lineageTag: 51835196-52e9-584f-82c9-fecd1650f164
+
+	annotation PBI_ResultType = DateTime
+
+/// Overtime pay multiplier applied to the hourly rate.
+expression OvertimeMultiplier = 1.5 meta [IsParameterQuery=true, Type="Number", IsParameterQueryRequired=true]
+	lineageTag: a0d1cd45-8331-5f98-8e2c-2af93fa2b63e
+
+	annotation PBI_ResultType = Exception
+
+	annotation PBI_NavigationStepName = Navigation
+
+expression fnLoadSheet =
+		(WorkbookFile as text, SheetName as text) as table =>
+		let
+		    // Excel.Workbook(file, useHeaders = true, delayTypes = true) - headers promoted, types applied later
+		    Source = Excel.Workbook(File.Contents(DataFolder & WorkbookFile), true, true),
+		    Sheet = Source{[Item = SheetName, Kind = "Sheet"]}[Data]
+		in
+		    Sheet
+	lineageTag: cacd8eb7-2701-57d1-bab8-3bf90b4e39ed
+
+	annotation PBI_ResultType = Function
+
+expression fnCleanText =
+		(InputTable as table, Columns as list) as table =>
+		let
+		    NullTokens = {"", "NULL", "N/A", "NA", "-", "NONE", "UNKNOWN?"},
+		    CleanValue = (v as any) as nullable text =>
+		        let
+		            t = if v = null then null else Text.Clean(Text.Trim(Text.From(v)))
+		        in
+		            if t = null or List.Contains(NullTokens, Text.Upper(t)) then null else t,
+		    Cleaned = Table.TransformColumns(InputTable, List.Transform(Columns, (c) => {c, CleanValue, type nullable text}))
+		in
+		    Cleaned
+	lineageTag: a920c749-08d7-52f2-bbbe-81eb46c93974
+
+	annotation PBI_ResultType = Function
+
+expression fnStandardiseKey =
+		(InputTable as table, Columns as list) as table =>
+		let
+		    Upper = Table.TransformColumns(InputTable, List.Transform(Columns, (c) => {c, (v) => if v = null then null else Text.Upper(Text.Trim(Text.From(v))), type nullable text}))
+		in
+		    Upper
+	lineageTag: 966546c1-ed55-56ad-864d-3320d50efeae
+
+	annotation PBI_ResultType = Function
+
+expression fnRemoveDuplicateKeys =
+		(InputTable as table, KeyColumns as list, optional KeepLatestBy as nullable text) as table =>
+		let
+		    // When KeepLatestBy is given, the row with the highest value of that column wins
+		    Sorted = if KeepLatestBy = null then InputTable else Table.Buffer(Table.Sort(InputTable, {{KeepLatestBy, Order.Descending}})),
+		    Deduped = Table.Distinct(Sorted, KeyColumns)
+		in
+		    Deduped
+	lineageTag: 96754de3-a3b9-56ca-9025-7fd5991115b4
+
+	annotation PBI_ResultType = Function
+
+expression fnHoursBetween =
+		(StartDT as nullable datetime, EndDT as nullable datetime) as nullable number =>
+		    if StartDT = null or EndDT = null or EndDT < StartDT then null
+		    else Number.Round(Duration.TotalHours(EndDT - StartDT), 2)
+	lineageTag: 94000728-d1e6-5b45-84d1-eeb0ee3357ee
+
+	annotation PBI_ResultType = Function
+
+expression fnNearestMonthStart =
+		(d as nullable date) as nullable date =>
+		    if d = null then null
+		    else if Date.Day(d) >= 15 then Date.StartOfMonth(Date.AddMonths(d, 1))
+		    else Date.StartOfMonth(d)
+	lineageTag: c75292c9-4316-598f-8bc5-b7822b1a892d
+
+	annotation PBI_ResultType = Function
+
+expression fnAgeBucket =
+		(AgeDays as nullable number) as text =>
+		    if AgeDays = null then "Not in backlog"
+		    else if AgeDays <= 1 then "0-1 days"
+		    else if AgeDays <= 7 then "2-7 days"
+		    else if AgeDays <= 30 then "8-30 days"
+		    else if AgeDays <= 90 then "31-90 days"
+		    else if AgeDays <= 365 then "91-365 days"
+		    else "365+ days"
+	lineageTag: 1b290ba2-8529-59b6-97b9-aba5a4bb93e3
+
+	annotation PBI_ResultType = Function
+
+expression fnAgeBucketSort =
+		(AgeDays as nullable number) as number =>
+		    if AgeDays = null then 99
+		    else if AgeDays <= 1 then 1
+		    else if AgeDays <= 7 then 2
+		    else if AgeDays <= 30 then 3
+		    else if AgeDays <= 90 then 4
+		    else if AgeDays <= 365 then 5
+		    else 6
+	lineageTag: a81d5e2d-197c-5fac-9120-f9d320775a40
+
+	annotation PBI_ResultType = Function
+
+expression fnDQProfile =
+		(InputTable as table, TableName as text, Stage as text, KeyColumns as list) as table =>
+		let
+		    Buffered = Table.Buffer(InputTable),
+		    RowCount = Table.RowCount(Buffered),
+		    DistinctKeys = Table.RowCount(Table.Distinct(Table.SelectColumns(Buffered, KeyColumns))),
+		    NullKeyRows = Table.RowCount(Table.SelectRows(Buffered, (r) => List.AnyTrue(List.Transform(KeyColumns, (k) => Record.Field(r, k) = null)))),
+		    NullCells = List.Sum(List.Transform(Table.ColumnNames(Buffered), (c) => List.Count(List.Select(Table.Column(Buffered, c), each _ = null)))),
+		    Result = #table(
+		        type table [TableName = text, Stage = text, RowCount = Int64.Type, DuplicateKeyRows = Int64.Type, NullKeyRows = Int64.Type, NullCells = Int64.Type, ColumnCount = Int64.Type],
+		        {{TableName, Stage, RowCount, RowCount - DistinctKeys, NullKeyRows, NullCells, Table.ColumnCount(Buffered)}})
+		in
+		    Result
+	lineageTag: d0226d41-02b6-5b7d-820f-46b34112d7ad
+
+	annotation PBI_ResultType = Function
+
+expression Raw_Incidents =
+		let
+		    Source = fnLoadSheet("ITOC_01_Operational_Data.xlsx", "Incidents")
+		in
+		    Source
+	lineageTag: 1c6cdca4-9482-50f9-ae20-891a5c53128c
+
+	annotation PBI_ResultType = Table
+
+expression Raw_IncidentHistory =
+		let
+		    Source = fnLoadSheet("ITOC_01_Operational_Data.xlsx", "IncidentHistory")
+		in
+		    Source
+	lineageTag: 519cc3b0-3817-56b5-9ea0-4df1a508f886
+
+	annotation PBI_ResultType = Table
+
+expression Raw_SLATransactions =
+		let
+		    Source = fnLoadSheet("ITOC_01_Operational_Data.xlsx", "SLATransactions")
+		in
+		    Source
+	lineageTag: 1186fd04-b612-53c0-bcbd-ba120a516373
+
+	annotation PBI_ResultType = Table
+
+expression Raw_ChangeRequests =
+		let
+		    Source = fnLoadSheet("ITOC_01_Operational_Data.xlsx", "ChangeRequests")
+		in
+		    Source
+	lineageTag: 4b8b318d-fb9a-5d31-b152-015bfa6166b5
+
+	annotation PBI_ResultType = Table
+
+expression Raw_ServiceRequests =
+		let
+		    Source = fnLoadSheet("ITOC_01_Operational_Data.xlsx", "ServiceRequests")
+		in
+		    Source
+	lineageTag: f962ee32-fe2c-5e10-9ae5-1b25e763aa16
+
+	annotation PBI_ResultType = Table
+
+expression Raw_Clients =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "Clients")
+		in
+		    Source
+	lineageTag: c69ba772-95ab-5ad3-bfc1-a908ef929edf
+
+	annotation PBI_ResultType = Table
+
+expression Raw_Employees =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "Employees")
+		in
+		    Source
+	lineageTag: 193070ba-166f-5f95-b2c9-5958ef20fbe1
+
+	annotation PBI_ResultType = Table
+
+expression Raw_Teams =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "Teams")
+		in
+		    Source
+	lineageTag: 8e4d7860-64d4-5ce8-b916-e2222c40d2ed
+
+	annotation PBI_ResultType = Table
+
+expression Raw_Services =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "Services")
+		in
+		    Source
+	lineageTag: 87cccdef-0a93-55a9-9713-c74c73107c19
+
+	annotation PBI_ResultType = Table
+
+expression Raw_Priorities =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "Priorities")
+		in
+		    Source
+	lineageTag: d15a11c8-f852-59dc-a451-5a3bee942dd6
+
+	annotation PBI_ResultType = Table
+
+expression Raw_SLAContracts =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "SLAContracts")
+		in
+		    Source
+	lineageTag: 23cbd912-3884-59b8-876c-3f70a9178797
+
+	annotation PBI_ResultType = Table
+
+expression Raw_BusinessCalendar =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "BusinessCalendar")
+		in
+		    Source
+	lineageTag: 91f215eb-82b8-5059-82ba-3de6e4f8f5f4
+
+	annotation PBI_ResultType = Table
+
+expression Raw_CostCentres =
+		let
+		    Source = fnLoadSheet("ITOC_02_Reference_Data.xlsx", "CostCentres")
+		in
+		    Source
+	lineageTag: 5405ee8e-131a-5f1c-8ee0-1b2f74e1c742
+
+	annotation PBI_ResultType = Table
+
+expression Raw_BacklogSnapshots =
+		let
+		    Source = fnLoadSheet("ITOC_03_Historical_Operations.xlsx", "BacklogSnapshots")
+		in
+		    Source
+	lineageTag: 92120ceb-265c-540f-9311-f2d301c227f0
+
+	annotation PBI_ResultType = Table
+
+expression Raw_WorkforceAllocation =
+		let
+		    Source = fnLoadSheet("ITOC_03_Historical_Operations.xlsx", "WorkforceAllocation")
+		in
+		    Source
+	lineageTag: e4e3963e-3f96-5c0e-a207-e32920157bb2
+
+	annotation PBI_ResultType = Table
+
+expression stg_Incidents =
+		let
+		    Source = Raw_Incidents,
+		    Cleaned = fnCleanText(Source, {"IncidentID", "ClientID", "ServiceID", "Priority", "Status", "Category", "Channel", "AssignmentGroupID", "AssignedToEmployeeID", "VIPFlag"}),
+		    Keys = fnStandardiseKey(Cleaned, {"IncidentID", "ClientID", "ServiceID", "AssignmentGroupID", "AssignedToEmployeeID"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"OpenedDateTime", type datetime}, {"ResolvedDateTime", type datetime}, {"ReassignmentCount", Int64.Type}}),
+		    NoBlankKey = Table.SelectRows(Typed, each [IncidentID] <> null),
+		    Deduped = fnRemoveDuplicateKeys(NoBlankKey, {"IncidentID"}, null)
+		in
+		    Deduped
+	lineageTag: 276927bf-21f6-5b8f-a56e-cd50128149bd
+
+	annotation PBI_ResultType = Table
+
+expression stg_SLATransactions =
+		let
+		    Source = Raw_SLATransactions,
+		    Cleaned = fnCleanText(Source, {"SLATransactionID", "IncidentID", "SLAType", "BreachFlag", "SLAStatus", "ClientID"}),
+		    Keys = fnStandardiseKey(Cleaned, {"SLATransactionID", "IncidentID", "ClientID"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"StartDateTime", type datetime}, {"TargetHours", type number}, {"ElapsedHours", type number}, {"PausedHours", type number}}),
+		    NoBlankKey = Table.SelectRows(Typed, each [IncidentID] <> null)
+		in
+		    NoBlankKey
+	lineageTag: a8afca6f-b8a8-5a9a-b3d0-d17bf68417a9
+
+	annotation PBI_ResultType = Table
+
+expression stg_ChangeRequests =
+		let
+		    Source = Raw_ChangeRequests,
+		    Cleaned = fnCleanText(Source, {"ChangeID", "ClientID", "ServiceID", "ChangeStatus", "ChangeType", "AssignmentGroupID", "Outcome"}),
+		    Keys = fnStandardiseKey(Cleaned, {"ChangeID", "ClientID", "ServiceID", "AssignmentGroupID"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"CreatedDateTime", type datetime}, {"PlannedDateTime", type datetime}}),
+		    Deduped = fnRemoveDuplicateKeys(Typed, {"ChangeID"}, null)
+		in
+		    Deduped
+	lineageTag: 51bbe82d-090e-53c5-8564-88159dd59368
+
+	annotation PBI_ResultType = Table
+
+expression stg_ServiceRequests =
+		let
+		    Source = Raw_ServiceRequests,
+		    Cleaned = fnCleanText(Source, {"RequestID", "ClientID", "ServiceID", "RequestType", "Priority", "Status", "AssignmentGroupID", "AssignedToEmployeeID"}),
+		    Keys = fnStandardiseKey(Cleaned, {"RequestID", "ClientID", "ServiceID", "AssignmentGroupID", "AssignedToEmployeeID"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"CreatedDateTime", type datetime}, {"CompletedDateTime", type datetime}}),
+		    Deduped = fnRemoveDuplicateKeys(Typed, {"RequestID"}, null)
+		in
+		    Deduped
+	lineageTag: e6b20fa6-c2f4-5858-9944-e7dc89a108c3
+
+	annotation PBI_ResultType = Table
+
+expression stg_Clients =
+		let
+		    Source = Raw_Clients,
+		    Cleaned = fnCleanText(Source, {"ClientID", "ClientName", "Region", "Country", "ServiceTier", "AccountManagerID", "ClientStatus"}),
+		    Keys = fnStandardiseKey(Cleaned, {"ClientID", "AccountManagerID"}),
+		    Deduped = fnRemoveDuplicateKeys(Keys, {"ClientID"}, null)
+		in
+		    Deduped
+	lineageTag: bed8e317-e1ca-56a4-bd46-2b1c7ce88b40
+
+	annotation PBI_ResultType = Table
+
+expression stg_Employees =
+		let
+		    Source = Raw_Employees,
+		    Cleaned = fnCleanText(Source, {"EmployeeID", "EmployeeName", "CurrentTeamID", "Role", "Location", "EmploymentStatus"}),
+		    Keys = fnStandardiseKey(Cleaned, {"EmployeeID", "CurrentTeamID"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"HireDate", type date}, {"SkillLevel", Int64.Type}}),
+		    Deduped = fnRemoveDuplicateKeys(Typed, {"EmployeeID"}, null)
+		in
+		    Deduped
+	lineageTag: 3343c676-49c4-5580-b696-c1ad1bea14ce
+
+	annotation PBI_ResultType = Table
+
+expression stg_Teams =
+		let
+		    Source = Raw_Teams,
+		    Cleaned = fnCleanText(Source, {"TeamID", "TeamName", "SupportTier", "Region", "ManagerID"}),
+		    Keys = fnStandardiseKey(Cleaned, {"TeamID", "ManagerID"}),
+		    Deduped = fnRemoveDuplicateKeys(Keys, {"TeamID"}, null)
+		in
+		    Deduped
+	lineageTag: 8fe8238a-84b1-5b78-ad06-89c9baf427d5
+
+	annotation PBI_ResultType = Table
+
+expression stg_Services =
+		let
+		    Source = Raw_Services,
+		    Cleaned = fnCleanText(Source, {"ServiceID", "ServiceName", "ServiceCategory", "Criticality", "HostingModel", "ServiceStatus"}),
+		    Keys = fnStandardiseKey(Cleaned, {"ServiceID"}),
+		    Deduped = fnRemoveDuplicateKeys(Keys, {"ServiceID"}, null)
+		in
+		    Deduped
+	lineageTag: 98207a37-61c9-5f6c-b655-be61b6133341
+
+	annotation PBI_ResultType = Table
+
+expression stg_SLAContracts =
+		let
+		    Source = Raw_SLAContracts,
+		    Cleaned = fnCleanText(Source, {"ContractID", "ClientID", "SLAType", "Priority", "CoverageWindow"}),
+		    Keys = fnStandardiseKey(Cleaned, {"ContractID", "ClientID"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"TargetHours", type number}, {"ServiceHoursPerDay", Int64.Type}, {"EffectiveStartDate", type date}, {"EffectiveEndDate", type date}}),
+		    // 13 duplicate Client+SLAType+Priority combinations exist: the highest ContractID is treated as the current contract
+		    Deduped = fnRemoveDuplicateKeys(Typed, {"ClientID", "SLAType", "Priority"}, "ContractID")
+		in
+		    Deduped
+	lineageTag: 9b5e838d-d7cb-5cf7-b889-8479bfdd0811
+
+	annotation PBI_ResultType = Table
+
+expression stg_CostCentres =
+		let
+		    Source = Raw_CostCentres,
+		    Cleaned = fnCleanText(Source, {"CostCentreID", "CostCentreName", "Region", "Currency"}),
+		    Keys = fnStandardiseKey(Cleaned, {"CostCentreID", "Currency"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"MonthlyBudget", type number}}),
+		    Deduped = fnRemoveDuplicateKeys(Typed, {"CostCentreID"}, null),
+		    WithFX = Table.NestedJoin(Deduped, {"Currency"}, FXRates, {"Currency"}, "FX", JoinKind.LeftOuter),
+		    Expanded = Table.ExpandTableColumn(WithFX, "FX", {"RateToUSD"}),
+		    AddUSD = Table.AddColumn(Expanded, "MonthlyBudgetUSD", each if [RateToUSD] = null then null else Number.Round([MonthlyBudget] * [RateToUSD], 2), type nullable number)
+		in
+		    AddUSD
+	lineageTag: 3e7bf4ec-eb6e-53ba-a7db-49fc9a9ee6c3
+
+	annotation PBI_ResultType = Table
+
+expression stg_WorkforceAllocation =
+		let
+		    Source = Raw_WorkforceAllocation,
+		    Cleaned = fnCleanText(Source, {"EmployeeID", "TeamID", "CapacityStatus"}),
+		    Keys = fnStandardiseKey(Cleaned, {"EmployeeID", "TeamID"}),
+		    Typed = Table.TransformColumnTypes(Keys, {{"MonthStart", type date}, {"AvailableHours", type number}, {"AllocatedHours", type number}, {"OvertimeHours", type number}}),
+		    Renamed = Table.RenameColumns(Typed, {{"MonthStart", "PeriodDateRaw"}}),
+		    // Source "MonthStart" values drift (e.g. 2025-01-31, 2025-05-31): standardise to the nearest month start
+		    AddMonth = Table.AddColumn(Renamed, "MonthStart", each fnNearestMonthStart([PeriodDateRaw]), type date),
+		    Deduped = fnRemoveDuplicateKeys(AddMonth, {"MonthStart", "EmployeeID"}, "PeriodDateRaw")
+		in
+		    Deduped
+	lineageTag: ad2fd581-424c-549b-9a47-151fd6a67e8b
+
+	annotation PBI_ResultType = Table
+
+expression RateCard =
+		let
+		    // ASSUMPTION: loaded hourly cost per role (USD). Replace with the HR rate card when available.
+		    Source = #table(type table [Role = text, HourlyRateUSD = number], {{"L1", 28}, {"L2", 38}, {"L3", 52}, {"Specialist", 65}, {"Manager", 75}})
+		in
+		    Source
+	lineageTag: fe330327-3357-5f05-8479-84d4493cdae5
+
+	annotation PBI_ResultType = Table
+
+expression FXRates =
+		let
+		    // ASSUMPTION: planning FX rates to USD. Replace with treasury rates when available.
+		    Source = #table(type table [Currency = text, RateToUSD = number], {{"USD", 1}, {"GBP", 1.27}, {"AED", 0.2723}, {"INR", 0.0118}})
+		in
+		    Source
+	lineageTag: 1a28d26a-f18f-52bc-8ad7-fab56cd23908
+
+	annotation PBI_ResultType = Table
+

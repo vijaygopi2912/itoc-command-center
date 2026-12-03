@@ -1,0 +1,24 @@
+/// Conformed operations region (grain: Region). Filters teams and cost centres so cost vs budget compares like-for-like.
+table DimRegion
+	lineageTag: d726e780-7130-5d18-8532-4015f8fae41e
+
+	column Region
+		dataType: string
+		lineageTag: 1badd451-4bfc-5893-8b58-9d4591042847
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimRegion = m
+		mode: import
+		source =
+				let
+				    Regions = List.Sort(List.Distinct(List.RemoveNulls(List.Combine({stg_Teams[Region], stg_CostCentres[Region], stg_Clients[Region], {"Unassigned"}})))),
+				    T = Table.FromList(Regions, Splitter.SplitByNothing(), {"Region"}),
+				    Typed = Table.TransformColumnTypes(T, {{"Region", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

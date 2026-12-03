@@ -1,0 +1,876 @@
+/// Home table for all measures.
+table _Measures
+	lineageTag: ccc549c7-15e5-5ad7-95d0-c4d4746cffdf
+
+	measure 'Data As Of Date' = CALCULATE ( MAX ( FactIncident[OpenedDate] ), REMOVEFILTERS () )
+		formatString: dd mmm yyyy
+		displayFolder: 0. Utility
+		lineageTag: 63caae59-501b-5bac-9cf4-383483465dde
+
+	measure 'Data As Of Label' = "Data as of " & FORMAT ( [Data As Of Date], "dd mmm yyyy" )
+		displayFolder: 0. Utility
+		lineageTag: 0fd59e53-a7a1-5977-a5a8-94c45387905d
+
+	measure 'SLA Target %' = 0.95
+		formatString: 0.0%
+		displayFolder: 0. Utility
+		lineageTag: f0b90ade-4e04-5806-8c2f-e0870f983cb8
+
+	measure 'Gauge Max' = 1
+		formatString: 0%
+		displayFolder: 0. Utility
+		lineageTag: a2221b16-4c72-5abf-80ab-600fb42194f4
+
+	measure 'Total Incidents' = COUNTROWS ( FactIncident )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: 9b7a6e0e-2390-51cd-b68d-00e776a71983
+
+	measure 'Resolved Incidents' = CALCULATE ( COUNTROWS ( FactIncident ), USERELATIONSHIP ( FactIncident[ResolvedDate], DimDate[Date] ), NOT ISBLANK ( FactIncident[ResolvedDate] ) )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: 09a42e42-fd22-5a3b-9acb-c6b5817870d7
+
+	measure 'Incidents Resolved (Opened Cohort)' = CALCULATE ( [Total Incidents], FactIncident[IsResolved] = TRUE () )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: fe0b6214-34e6-5588-959c-235a2a1f5c36
+
+	measure 'Resolution Rate %' = DIVIDE ( [Incidents Resolved (Opened Cohort)], [Total Incidents] )
+		formatString: 0.0%
+		displayFolder: 1. Incidents
+		lineageTag: 13cd08e8-6233-554a-8819-d3f728c83e62
+
+	measure 'Open Incidents' = CALCULATE ( [Total Incidents], FactIncident[IsBacklog] = TRUE () )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: 8fdbecc3-9e54-5722-8c9e-c5b7554fc18b
+
+	measure 'P1 Incidents' = CALCULATE ( [Total Incidents], DimPriority[PrioritySort] = 1 )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: f53f1aaf-9583-53a9-aa64-d9191ae71d2a
+
+	measure 'P1/P2 Incidents' = CALCULATE ( [Total Incidents], DimPriority[PrioritySort] <= 2 )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: 527349dc-9902-511c-9179-56ac04060f8b
+
+	measure 'Critical Incident %' = DIVIDE ( [P1/P2 Incidents], [Total Incidents] )
+		formatString: 0.0%
+		displayFolder: 1. Incidents
+		lineageTag: 0b9d92a7-5bf5-5824-8e8d-189ac0b2f3b8
+
+	measure 'VIP Incidents' = CALCULATE ( [Total Incidents], FactIncident[IsVIP] = TRUE () )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: a19384c8-c806-537d-8d41-58dcc47515a9
+
+	measure 'Unassigned Incidents' = CALCULATE ( [Total Incidents], FactIncident[AssignedToEmployeeID] = "UNASSIGNED" )
+		formatString: #,0
+		displayFolder: 1. Incidents
+		lineageTag: 11ef0e4f-43d6-5721-83b1-804be1512361
+
+	measure 'Avg Resolution Hours' = AVERAGE ( FactIncident[ResolutionHours] )
+		formatString: #,0.0
+		displayFolder: 1. Incidents
+		lineageTag: b4aa0329-00da-5eb4-b830-9cb6f41e9dbd
+
+	measure 'Median Resolution Hours' = MEDIAN ( FactIncident[ResolutionHours] )
+		formatString: #,0.0
+		displayFolder: 1. Incidents
+		lineageTag: 8e42aac1-66e3-5b6f-8984-85899633472b
+
+	measure 'Avg Reassignments' = AVERAGE ( FactIncident[ReassignmentCount] )
+		formatString: 0.00
+		displayFolder: 1. Incidents
+		lineageTag: 3d823660-8715-5857-82a3-4888f5479276
+
+	measure 'Avg Daily Incidents' = DIVIDE ( [Total Incidents], DISTINCTCOUNT ( FactIncident[OpenedDate] ) )
+		formatString: #,0.0
+		displayFolder: 1. Incidents
+		lineageTag: 0586d868-1ff2-53a2-9ba4-dc48b8d971e5
+
+	measure 'SLA Measured' = COUNTROWS ( FactSLA )
+		formatString: #,0
+		displayFolder: 2. SLA
+		lineageTag: 206dcafa-45f3-5163-952b-f5bd0ba14c24
+
+	measure 'SLA Breaches' = CALCULATE ( COUNTROWS ( FactSLA ), FactSLA[IsBreached] = TRUE () )
+		formatString: #,0
+		displayFolder: 2. SLA
+		lineageTag: 87e534c1-23b6-5c7a-9a38-0664fb09a61d
+
+	measure 'SLA Met' =
+			VAR Measured = [SLA Measured]
+			RETURN IF ( NOT ISBLANK ( Measured ), Measured - [SLA Breaches] )
+		formatString: #,0
+		displayFolder: 2. SLA
+		lineageTag: 37f1f799-6546-5602-b704-33cdde21c682
+
+	measure 'SLA Compliance %' = DIVIDE ( [SLA Met], [SLA Measured] )
+		formatString: 0.0%
+		displayFolder: 2. SLA
+		lineageTag: c3080f88-89c4-5900-8955-aa25371b35a7
+
+	measure 'SLA Breach %' = DIVIDE ( [SLA Breaches], [SLA Measured] )
+		formatString: 0.0%
+		displayFolder: 2. SLA
+		lineageTag: 532d4ce4-fc4e-5b0a-bacb-ba6b2a57dee3
+
+	measure 'Response SLA Compliance %' = CALCULATE ( [SLA Compliance %], FactSLA[SLAType] = "Response" )
+		formatString: 0.0%
+		displayFolder: 2. SLA
+		lineageTag: 5c76889e-dc6e-51ab-8150-398f7b71fc0e
+
+	measure 'Resolution SLA Compliance %' = CALCULATE ( [SLA Compliance %], FactSLA[SLAType] = "Resolution" )
+		formatString: 0.0%
+		displayFolder: 2. SLA
+		lineageTag: 1a1ec09e-0871-5d4b-9d8a-fea559bc2759
+
+	measure 'Contract SLA Breaches' = CALCULATE ( COUNTROWS ( FactSLA ), FactSLA[ContractOutcome] = "Breached" )
+		formatString: #,0
+		displayFolder: 2. SLA
+		lineageTag: 8b4f4989-f4f6-5c3c-9942-91cecdd7c804
+
+	measure 'Contract SLA Compliance %' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( FactSLA ), FactSLA[ContractOutcome] = "Met" ),
+			    CALCULATE ( COUNTROWS ( FactSLA ), FactSLA[ContractOutcome] <> "No Contract" )
+			)
+		formatString: 0.0%
+		displayFolder: 2. SLA
+		lineageTag: 37b025d8-9a67-5712-ac8c-b839456f663d
+
+	measure 'SLA Gap to Target (pts)' =
+			VAR Compliance = [SLA Compliance %]
+			RETURN IF ( NOT ISBLANK ( Compliance ), Compliance - [SLA Target %] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2. SLA
+		lineageTag: 2d928ef4-69d5-56af-b934-89d7d44267ed
+
+	measure 'SLA At-Risk' = CALCULATE ( COUNTROWS ( FactSLA ), FactSLA[IsAtRisk] = TRUE () )
+		formatString: #,0
+		displayFolder: 2. SLA
+		lineageTag: f0539413-8ebf-5878-bd48-fe489e6f1d84
+
+	measure 'Avg SLA Consumption %' = DIVIDE ( SUM ( FactSLA[EffectiveElapsedHours] ), SUM ( FactSLA[TargetHours] ) )
+		formatString: 0.0%
+		displayFolder: 2. SLA
+		lineageTag: bdc768aa-424d-5f66-ae9f-827d14c7bef6
+
+	measure 'SLA Status Colour' =
+			VAR Compliance = [SLA Compliance %]
+			VAR Target = [SLA Target %]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Compliance ), BLANK (),
+			        Compliance >= Target, "#1B7F3B",
+			        Compliance >= Target - 0.10, "#B7791F",
+			        "#B42318"
+			    )
+		displayFolder: 2. SLA
+		lineageTag: 89fae8e0-4606-57a0-ae02-a807dfcf5c9c
+
+	measure 'Backlog As Of Date' =
+			VAR AsOf = MIN ( MAX ( DimDate[Date] ), [Data As Of Date] )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( FactIncident ),
+			        REMOVEFILTERS ( DimDate ),
+			        FILTER (
+			            ALL ( FactIncident[OpenedDate], FactIncident[ResolvedDate] ),
+			            FactIncident[OpenedDate] <= AsOf
+			                && ( ISBLANK ( FactIncident[ResolvedDate] ) || FactIncident[ResolvedDate] > AsOf )
+			        )
+			    )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 189379c9-e009-5212-91f6-7b5207d9c4a5
+
+	measure 'Avg Backlog Age (Days)' = CALCULATE ( AVERAGE ( FactIncident[AgeDays] ), FactIncident[IsBacklog] = TRUE () )
+		formatString: #,0.0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 9abbe78d-dfc8-513a-b090-f87c8716df49
+
+	measure 'Backlog > 30 Days' = CALCULATE ( [Open Incidents], FactIncident[AgeDays] > 30 )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 647d3a0c-0c40-525b-b2a3-010dc225f21b
+
+	measure 'Backlog > 30 Days %' = DIVIDE ( [Backlog > 30 Days], [Open Incidents] )
+		formatString: 0.0%
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 36533094-112f-57b2-8a7c-9a3c2d1a7969
+
+	measure 'Oldest Open Incident (Days)' = CALCULATE ( MAX ( FactIncident[AgeDays] ), FactIncident[IsBacklog] = TRUE () )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 60200d6c-9ebf-555e-9864-dcc681bd848c
+
+	measure 'Snapshot Closing Backlog' =
+			VAR LastSnap = CALCULATE ( MAX ( FactBacklog[SnapshotDate] ) )
+			RETURN CALCULATE ( SUM ( FactBacklog[ClosingBacklog] ), DimDate[Date] = LastSnap )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 2c8bf2d2-e28a-5590-96ce-35fdbda5ea27
+
+	measure 'Snapshot Opening Backlog' =
+			VAR FirstSnap = CALCULATE ( MIN ( FactBacklog[SnapshotDate] ) )
+			RETURN CALCULATE ( SUM ( FactBacklog[OpeningBacklog] ), DimDate[Date] = FirstSnap )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 068ad0da-7336-5b56-bd32-4cb4f7b606bf
+
+	measure 'Snapshot P1/P2 Backlog' =
+			VAR LastSnap = CALCULATE ( MAX ( FactBacklog[SnapshotDate] ) )
+			RETURN CALCULATE ( SUM ( FactBacklog[P1P2Backlog] ), DimDate[Date] = LastSnap )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 9588bf0a-e2c8-5f2f-b745-b69df9057c50
+
+	measure 'Snapshot Backlog > 30 Days' =
+			VAR LastSnap = CALCULATE ( MAX ( FactBacklog[SnapshotDate] ) )
+			RETURN CALCULATE ( SUM ( FactBacklog[Over30Days] ), DimDate[Date] = LastSnap )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 44e140a8-cd21-5030-9558-bf4d606309be
+
+	measure 'Snapshot Opened' = SUM ( FactBacklog[OpenedIncidents] )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 3dfc9e81-74e3-5773-b06f-b560690d873b
+
+	measure 'Snapshot Resolved' = SUM ( FactBacklog[ResolvedIncidents] )
+		formatString: #,0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 1c26b620-1b12-5a80-b240-1e1554b7a71c
+
+	measure 'Net Backlog Change' = [Snapshot Opened] - [Snapshot Resolved]
+		formatString: +#,0;-#,0;0
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 394f5c41-cc69-5aa8-aa2d-e2da56200608
+
+	measure 'Backlog Burn Rate' = DIVIDE ( [Snapshot Resolved], [Snapshot Opened] )
+		formatString: 0.00
+		displayFolder: 3. Backlog & Ageing
+		lineageTag: 699348b6-090a-5a95-8aa4-4844574d972f
+
+	measure 'Reopened Incidents' = CALCULATE ( [Total Incidents], FactIncident[IsReopened] = TRUE () )
+		formatString: #,0
+		displayFolder: 4. Reopened
+		lineageTag: 65a3efe5-11f0-5a8f-9de6-33db95db86e8
+
+	measure 'Reopen Rate %' = DIVIDE ( [Reopened Incidents], [Incidents Resolved (Opened Cohort)] )
+		formatString: 0.0%
+		displayFolder: 4. Reopened
+		lineageTag: 4d6901f1-f388-5568-b5e7-d610aff8bfa6
+
+	measure 'Reopened P1/P2' = CALCULATE ( [Reopened Incidents], DimPriority[PrioritySort] <= 2 )
+		formatString: #,0
+		displayFolder: 4. Reopened
+		lineageTag: 666ae49a-8454-5ef7-b13a-51c4f085b430
+
+	measure 'Reopen Rate MoM (pts)' =
+			VAR Curr = [Reopen Rate %]
+			VAR Prev = CALCULATE ( [Reopen Rate %], DATEADD ( DimDate[Date], -1, MONTH ) )
+			RETURN IF ( NOT ISBLANK ( Curr ) && NOT ISBLANK ( Prev ), Curr - Prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 4. Reopened
+		lineageTag: 09be69ed-8d46-5b2b-a27f-323985586e3d
+
+	measure 'Active Engineers' = CALCULATE ( DISTINCTCOUNT ( FactIncident[AssignedToEmployeeID] ), FactIncident[AssignedToEmployeeID] <> "UNASSIGNED" )
+		formatString: #,0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: bc533a08-49c6-5797-9787-aeb9ef05730f
+
+	measure 'Incidents per Engineer' = DIVIDE ( [Total Incidents], [Active Engineers] )
+		formatString: #,0.0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: 3af403f8-aaaa-52e1-b161-74da7bae00b4
+
+	measure 'Resolved per Engineer' = DIVIDE ( [Incidents Resolved (Opened Cohort)], [Active Engineers] )
+		formatString: #,0.0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: 2930ac50-dbf9-54f7-a5dc-7fe32a0d67de
+
+	measure 'Engineer Productivity Score' =
+			VAR Volume = [Resolved per Engineer]
+			VAR Benchmark = CALCULATE ( [Resolved per Engineer], ALLSELECTED ( DimEmployee ) )
+			VAR Quality = [SLA Compliance %]
+			RETURN IF ( NOT ISBLANK ( Volume ), 100 * ( 0.5 * MIN ( DIVIDE ( Volume, Benchmark ), 2 ) / 2 + 0.5 * Quality ) )
+		formatString: 0.0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: fde41090-85d5-5de6-845b-f6c7f956563e
+
+	measure 'Engineer Rank (Resolved)' =
+			IF (
+			    ISINSCOPE ( DimEmployee[EmployeeName] ),
+			    RANKX ( ALLSELECTED ( DimEmployee[EmployeeName] ), [Incidents Resolved (Opened Cohort)], , DESC, DENSE )
+			)
+		formatString: 0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: 0d727353-b63a-5084-9443-b1e118e1bc9f
+
+	measure 'Engineer Rank in Team' =
+			IF (
+			    ISINSCOPE ( DimEmployee[EmployeeName] ),
+			    VAR Team = SELECTEDVALUE ( DimEmployee[CurrentTeamID] )
+			    RETURN
+			        RANKX (
+			            CALCULATETABLE ( VALUES ( DimEmployee[EmployeeName] ), ALLSELECTED ( DimEmployee ), DimEmployee[CurrentTeamID] = Team ),
+			            [Incidents Resolved (Opened Cohort)], , DESC, DENSE
+			        )
+			)
+		formatString: 0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: eb904c03-7824-5042-b073-f2420ff86dfb
+
+	measure 'Top 10 Engineers Resolved' =
+			CALCULATE (
+			    [Incidents Resolved (Opened Cohort)],
+			    TOPN ( 10, ALLSELECTED ( DimEmployee[EmployeeName] ), [Incidents Resolved (Opened Cohort)], DESC )
+			)
+		formatString: #,0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: f0a44e21-2737-5202-a6c1-0688507b7e95
+
+	measure 'Team Rank (SLA Compliance)' =
+			IF (
+			    ISINSCOPE ( DimTeam[TeamName] ),
+			    RANKX ( ALLSELECTED ( DimTeam[TeamName] ), [SLA Compliance %], , DESC, DENSE )
+			)
+		formatString: 0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: df3d41ce-324a-55d1-8c12-226dee2a3a39
+
+	measure 'Reassignment Events' = CALCULATE ( COUNTROWS ( FactIncidentEvent ), FactIncidentEvent[IsReassignment] = TRUE () )
+		formatString: #,0
+		displayFolder: 5. Engineer Productivity
+		lineageTag: 5d45c9ff-4dac-56d1-8867-599fcdf3ccb9
+
+	measure 'Available Hours' = SUM ( FactWorkforce[AvailableHours] )
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: 88299a8c-538e-5b60-89f6-1cffb36b5718
+
+	measure 'Allocated Hours' = SUM ( FactWorkforce[AllocatedHours] )
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: 27e97c5a-114a-5ce2-8595-ccdc5f8586c7
+
+	measure 'Overtime Hours' = SUM ( FactWorkforce[OvertimeHours] )
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: 15bd7447-6e5c-5ffe-91f0-5263eb2dfa63
+
+	measure 'Utilisation %' = DIVIDE ( [Allocated Hours], [Available Hours] )
+		formatString: 0.0%
+		displayFolder: 6. Workforce
+		lineageTag: c9053b3b-2514-50a2-b997-ce29c3a4ce32
+
+	measure 'Utilisation incl. Overtime %' = DIVIDE ( [Allocated Hours] + [Overtime Hours], [Available Hours] )
+		formatString: 0.0%
+		displayFolder: 6. Workforce
+		lineageTag: 193d2d47-d9e0-54d6-8210-af5ecac88711
+
+	measure 'Overtime %' = DIVIDE ( [Overtime Hours], [Allocated Hours] )
+		formatString: 0.0%
+		displayFolder: 6. Workforce
+		lineageTag: f5d54118-41d0-5f6c-9a79-5b89a2a3507c
+
+	measure 'Idle Capacity Hours' = [Available Hours] - [Allocated Hours]
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: c3d9131f-9418-5a94-ada0-af60df04d210
+
+	measure 'Workforce Headcount' = DISTINCTCOUNT ( FactWorkforce[EmployeeID] )
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: f1892591-3747-5805-89d3-d8b2fa8ebd2a
+
+	measure 'Over-Utilised Engineers' = COUNTROWS ( FILTER ( VALUES ( FactWorkforce[EmployeeID] ), [Utilisation incl. Overtime %] > 1 ) )
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: c6d3748c-4e25-59e0-98d2-67e71bbb35c5
+
+	measure 'Team Headcount (Historical)' =
+			VAR MinDate = MIN ( DimDate[Date] )
+			VAR MaxDate = MAX ( DimDate[Date] )
+			RETURN
+			    CALCULATE (
+			        DISTINCTCOUNT ( DimEmployeeTeamHistory[EmployeeID] ),
+			        DimEmployeeTeamHistory[ValidFrom] <= MaxDate,
+			        DimEmployeeTeamHistory[ValidTo] >= MinDate
+			    )
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: 218c9f44-2186-509e-a89c-ef4a1be4de90
+
+	measure 'Team Transfers' =
+			VAR MinDate = MIN ( DimDate[Date] )
+			VAR MaxDate = MAX ( DimDate[Date] )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( DimEmployeeTeamHistory ),
+			        DimEmployeeTeamHistory[IsFirstAssignment] = FALSE (),
+			        DimEmployeeTeamHistory[ValidFrom] >= MinDate,
+			        DimEmployeeTeamHistory[ValidFrom] <= MaxDate
+			    )
+		formatString: #,0
+		displayFolder: 6. Workforce
+		lineageTag: 296e287b-3797-5eae-b73e-a918ef68376b
+
+	measure 'Active Clients' = DISTINCTCOUNT ( FactIncident[ClientID] )
+		formatString: #,0
+		displayFolder: 7. Client
+		lineageTag: 40b2771c-24ec-5926-b2c8-c5a19aa246ac
+
+	measure 'Client Incident Share %' = DIVIDE ( [Total Incidents], CALCULATE ( [Total Incidents], ALL ( DimClient ) ) )
+		formatString: 0.0%
+		displayFolder: 7. Client
+		lineageTag: 6797926b-e0db-5d1a-b326-a852fafb2a51
+
+	measure 'Client Rank (SLA Breaches)' =
+			IF (
+			    ISINSCOPE ( DimClient[ClientName] ),
+			    RANKX ( ALLSELECTED ( DimClient[ClientName] ), [SLA Breaches], , DESC, DENSE )
+			)
+		formatString: 0
+		displayFolder: 7. Client
+		lineageTag: 86a41151-7ac6-5919-afbf-36bc0599d212
+
+	measure 'Client Health Score' =
+			VAR Compliance = [SLA Compliance %]
+			VAR Reopen = [Reopen Rate %]
+			VAR Aged = [Backlog > 30 Days %]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( Compliance ),
+			        ROUND ( 100 * ( 0.5 * Compliance + 0.3 * ( 1 - Reopen ) + 0.2 * ( 1 - Aged ) ), 1 )
+			    )
+		formatString: 0.0
+		displayFolder: 7. Client
+		lineageTag: c89f2b41-aaca-5074-9ecd-3bc8ba4dbddf
+
+	measure 'Avg Contract Target Hours' = AVERAGE ( FactSLA[ContractTargetHours] )
+		formatString: #,0.0
+		displayFolder: 7. Client
+		lineageTag: 56c222b5-7d49-5fb4-a2fe-7531d584864f
+
+	measure 'Service Requests' = COUNTROWS ( FactServiceRequest )
+		formatString: #,0
+		displayFolder: 7. Client
+		lineageTag: 70551f03-532f-53c6-99b1-260889d06abd
+
+	measure 'Avg Fulfilment Hours' = AVERAGE ( FactServiceRequest[FulfilmentHours] )
+		formatString: #,0.0
+		displayFolder: 7. Client
+		lineageTag: 0d2cc335-9ed5-5ff7-810b-f33e8c86dc42
+
+	measure 'Total Changes' = COUNTROWS ( FactChange )
+		formatString: #,0
+		displayFolder: 7. Client
+		lineageTag: d8134f38-6477-5a7f-b58c-4914e87c317e
+
+	measure 'Change Success Rate %' =
+			DIVIDE (
+			    CALCULATE ( [Total Changes], FactChange[Outcome] = "Successful" ),
+			    CALCULATE ( [Total Changes], FactChange[Outcome] <> "Pending" )
+			)
+		formatString: 0.0%
+		displayFolder: 7. Client
+		lineageTag: e431bc79-5b2d-50ca-8eb0-83db8061c3e5
+
+	measure 'Emergency Change %' = DIVIDE ( CALCULATE ( [Total Changes], FactChange[ChangeType] = "Emergency" ), [Total Changes] )
+		formatString: 0.0%
+		displayFolder: 7. Client
+		lineageTag: cfe4040e-6b49-5bc3-baad-48fbe4819bcc
+
+	measure 'Total Work Items' = COUNTROWS ( FactWorkItem )
+		formatString: #,0
+		displayFolder: 7. Client
+		lineageTag: 7d7c6242-1f51-5b20-93dc-82d32ef3edfa
+
+	measure 'Labour Cost (USD)' = SUM ( FactWorkforce[LabourCostUSD] )
+		formatString: $#,0
+		displayFolder: 8. Financial
+		lineageTag: 65cfaf57-a67e-5140-9b1d-4e80386e3a51
+
+	measure 'Overtime Cost (USD)' = SUM ( FactWorkforce[OvertimeCostUSD] )
+		formatString: $#,0
+		displayFolder: 8. Financial
+		lineageTag: 1b1ab0c2-861d-591c-a7c8-e225ffc3ee91
+
+	measure 'Overtime Cost %' = DIVIDE ( [Overtime Cost (USD)], [Labour Cost (USD)] )
+		formatString: 0.0%
+		displayFolder: 8. Financial
+		lineageTag: b5e6c36d-bc68-592d-bf34-f5aa1d4ea97d
+
+	measure 'Budget (USD)' = SUM ( FactBudget[BudgetUSD] )
+		formatString: $#,0
+		displayFolder: 8. Financial
+		lineageTag: 8fbc008d-ce7f-5edf-8ca7-ef8bc4c0eee9
+
+	measure 'Budget Variance (USD)' = [Budget (USD)] - [Labour Cost (USD)]
+		formatString: $#,0;-$#,0
+		displayFolder: 8. Financial
+		lineageTag: 301db1e0-3dce-5722-a04a-035bd58df6e3
+
+	measure 'Budget Variance %' = DIVIDE ( [Budget Variance (USD)], [Budget (USD)] )
+		formatString: 0.0%
+		displayFolder: 8. Financial
+		lineageTag: 0202c2f1-fc7f-5e85-8d43-d31688cc3b0a
+
+	measure 'Budget Utilisation %' = DIVIDE ( [Labour Cost (USD)], [Budget (USD)] )
+		formatString: 0.0%
+		displayFolder: 8. Financial
+		lineageTag: 46711661-90fc-535d-99f3-eecf80fc05e7
+
+	measure 'Cost per Incident (USD)' = DIVIDE ( [Labour Cost (USD)], [Total Incidents] )
+		formatString: $#,0.00
+		displayFolder: 8. Financial
+		lineageTag: 0afe5a4a-6de2-5816-be89-8a1e76afefd2
+
+	measure 'Cost per Resolved Incident (USD)' = DIVIDE ( [Labour Cost (USD)], [Resolved Incidents] )
+		formatString: $#,0.00
+		displayFolder: 8. Financial
+		lineageTag: dab1b1b9-377a-5308-a08a-57d98224ca1d
+
+	measure 'Client Allocated Cost (USD)' =
+			VAR CostPerIncident = CALCULATE ( DIVIDE ( [Labour Cost (USD)], [Total Incidents] ), REMOVEFILTERS ( DimClient ) )
+			RETURN CostPerIncident * [Total Incidents]
+		formatString: $#,0
+		displayFolder: 8. Financial
+		lineageTag: 72404ec7-6311-562f-9f44-636389560826
+
+	measure 'Incidents PM' = CALCULATE ( [Total Incidents], DATEADD ( DimDate[Date], -1, MONTH ) )
+		formatString: #,0
+		displayFolder: 9. Time Intelligence
+		lineageTag: 7617c518-bb84-5663-b18c-e501d6ec9439
+
+	measure 'Incidents MoM %' =
+			VAR Prev = [Incidents PM]
+			RETURN DIVIDE ( [Total Incidents] - Prev, Prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: 9ebe4015-415e-5a9d-9a11-edfebe0c2347
+
+	measure 'Incidents PQ' = CALCULATE ( [Total Incidents], DATEADD ( DimDate[Date], -1, QUARTER ) )
+		formatString: #,0
+		displayFolder: 9. Time Intelligence
+		lineageTag: 3063b76c-40ea-53d6-b823-af055d1773ee
+
+	measure 'Incidents QoQ %' =
+			VAR Prev = [Incidents PQ]
+			RETURN DIVIDE ( [Total Incidents] - Prev, Prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: 0efc32ce-b121-56fc-a278-b3d6797f23c0
+
+	measure 'Incidents PY' = CALCULATE ( [Total Incidents], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+		formatString: #,0
+		displayFolder: 9. Time Intelligence
+		lineageTag: ec8b3a3d-95ca-5387-9a23-1e2789372b23
+
+	measure 'Incidents YoY %' =
+			VAR Prev = [Incidents PY]
+			RETURN DIVIDE ( [Total Incidents] - Prev, Prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: 47857282-53bd-5f54-b537-a2a672050b06
+
+	measure 'Incidents YTD' = TOTALYTD ( [Total Incidents], DimDate[Date] )
+		formatString: #,0
+		displayFolder: 9. Time Intelligence
+		lineageTag: b8f55051-1218-5cad-bcf3-6417a029d421
+
+	measure 'SLA Compliance MoM (pts)' =
+			VAR Curr = [SLA Compliance %]
+			VAR Prev = CALCULATE ( [SLA Compliance %], DATEADD ( DimDate[Date], -1, MONTH ) )
+			RETURN IF ( NOT ISBLANK ( Curr ) && NOT ISBLANK ( Prev ), Curr - Prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: ecfc69cc-be5e-57bc-81b7-e8e441fbfd0c
+
+	measure 'SLA Compliance YoY (pts)' =
+			VAR Curr = [SLA Compliance %]
+			VAR Prev = CALCULATE ( [SLA Compliance %], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			RETURN IF ( NOT ISBLANK ( Curr ) && NOT ISBLANK ( Prev ), Curr - Prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: 8aa81ea5-fbd5-5523-affd-ae45781fdaa7
+
+	measure 'Labour Cost YoY %' =
+			VAR Prev = CALCULATE ( [Labour Cost (USD)], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+			RETURN DIVIDE ( [Labour Cost (USD)] - Prev, Prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: 523ae993-96c7-527b-9f51-a2544c0d6846
+
+	measure 'Rolling 30D Incidents' =
+			VAR EndDate = MIN ( MAX ( DimDate[Date] ), [Data As Of Date] )
+			RETURN CALCULATE ( [Total Incidents], DATESINPERIOD ( DimDate[Date], EndDate, -30, DAY ) )
+		formatString: #,0
+		displayFolder: 9. Time Intelligence
+		lineageTag: 29e6852d-d44d-5523-81cc-90beeac54be4
+
+	measure 'Rolling 30D Prior Incidents' =
+			VAR EndDate = MIN ( MAX ( DimDate[Date] ), [Data As Of Date] ) - 30
+			RETURN CALCULATE ( [Total Incidents], DATESINPERIOD ( DimDate[Date], EndDate, -30, DAY ) )
+		formatString: #,0
+		displayFolder: 9. Time Intelligence
+		lineageTag: c5be578a-dda4-509c-8efe-f31eef0678ae
+
+	measure 'Rolling 30D Incidents Change %' = DIVIDE ( [Rolling 30D Incidents] - [Rolling 30D Prior Incidents], [Rolling 30D Prior Incidents] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: dbdb719e-7941-547e-9c4b-494797e95ae2
+
+	measure 'Rolling 30D SLA Compliance %' =
+			VAR EndDate = MIN ( MAX ( DimDate[Date] ), [Data As Of Date] )
+			RETURN CALCULATE ( [SLA Compliance %], DATESINPERIOD ( DimDate[Date], EndDate, -30, DAY ) )
+		formatString: 0.0%
+		displayFolder: 9. Time Intelligence
+		lineageTag: a30c2505-7d0c-50b6-b99a-7acc3877c01a
+
+	measure 'Rolling 30D Avg Resolution Hours' =
+			VAR EndDate = MIN ( MAX ( DimDate[Date] ), [Data As Of Date] )
+			RETURN CALCULATE ( [Avg Resolution Hours], DATESINPERIOD ( DimDate[Date], EndDate, -30, DAY ) )
+		formatString: #,0.0
+		displayFolder: 9. Time Intelligence
+		lineageTag: b7673917-d012-519b-be2a-29e14253700a
+
+	measure 'Selected KPI' =
+			SWITCH (
+			    SELECTEDVALUE ( 'KPI Selector'[KPI Selector Order], 0 ),
+			    0, [Total Incidents],
+			    1, [SLA Compliance %],
+			    2, [Open Incidents],
+			    3, [Avg Resolution Hours],
+			    4, [Reopen Rate %],
+			    5, [Utilisation %],
+			    6, [Labour Cost (USD)],
+			    7, [Client Health Score]
+			)
+		displayFolder: 10. Dynamic KPI
+		lineageTag: ec25ba3b-251f-52f3-a7b1-ea86c9be14dc
+
+		formatStringDefinition = SWITCH ( SELECTEDVALUE ( 'KPI Selector'[KPI Selector Order], 0 ), 1, "0.0%", 4, "0.0%", 5, "0.0%", 3, "#,0.0", 7, "0.0", 6, "$#,0", "#,0" )
+
+	measure 'Selected KPI Name' = SELECTEDVALUE ( 'KPI Selector'[KPI Selector], "Total Incidents" )
+		displayFolder: 10. Dynamic KPI
+		lineageTag: a3351545-c5a0-55ad-aae8-98fb5eed993d
+
+	measure 'Selected KPI Title' = [Selected KPI Name] & " by month"
+		displayFolder: 10. Dynamic KPI
+		lineageTag: 960f9810-4a65-551d-b62c-7b30ba28ee2b
+
+	measure 'Selected Engineer' = SELECTEDVALUE ( DimEmployee[EmployeeName], "Multiple engineers" )
+		displayFolder: 99 Context
+		lineageTag: 55794c17-cc61-4796-bfb9-919918092fdf
+
+	measure 'Selected Client' = SELECTEDVALUE ( DimClient[ClientName], "Multiple clients" )
+		displayFolder: 99 Context
+		lineageTag: a1d8dc36-dab3-484b-80bf-e1cedcddee1b
+
+	measure 'Card - Total Incidents' = COALESCE ( [Total Incidents], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 1c3760d2-2d21-4b95-9c54-9b0d6b4f9cac
+
+		formatStringDefinition = IF ( ISBLANK ( [Total Incidents] ), """No data""", "#,0" )
+
+	measure 'Card - Open Incidents' = COALESCE ( [Open Incidents], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: de247cc1-a449-4465-8a35-ea256f5032d1
+
+		formatStringDefinition = IF ( ISBLANK ( [Open Incidents] ), """No data""", "#,0" )
+
+	measure 'Card - SLA Compliance %' = COALESCE ( [SLA Compliance %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 71b7f61e-84c5-47cd-80da-e777b87008f0
+
+		formatStringDefinition = IF ( ISBLANK ( [SLA Compliance %] ), """No data""", "0.0%" )
+
+	measure 'Card - Avg Resolution Hours' = COALESCE ( [Avg Resolution Hours], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 46ba07d9-ac0d-44f1-a29c-b0ee0841a433
+
+		formatStringDefinition = IF ( ISBLANK ( [Avg Resolution Hours] ), """No data""", "#,0.0" )
+
+	measure 'Card - Reopen Rate %' = COALESCE ( [Reopen Rate %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 380cc48c-7622-49c4-b17e-fd4fb5a377f7
+
+		formatStringDefinition = IF ( ISBLANK ( [Reopen Rate %] ), """No data""", "0.0%" )
+
+	measure 'Card - Labour Cost (USD)' = COALESCE ( [Labour Cost (USD)], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: a188c847-7278-4980-9765-a4a9169095f7
+
+		formatStringDefinition = IF ( ISBLANK ( [Labour Cost (USD)] ), """No data""", "$#,0" )
+
+	measure 'Card - SLA Breaches' = COALESCE ( [SLA Breaches], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: a22f3da5-d09c-4807-a243-c3e1efc5014b
+
+		formatStringDefinition = IF ( ISBLANK ( [SLA Breaches] ), """No data""", "#,0" )
+
+	measure 'Card - SLA Breach %' = COALESCE ( [SLA Breach %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 7dd2e395-e01b-4c16-91a6-4672fa5cbf86
+
+		formatStringDefinition = IF ( ISBLANK ( [SLA Breach %] ), """No data""", "0.0%" )
+
+	measure 'Card - Response SLA Compliance %' = COALESCE ( [Response SLA Compliance %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: d70d81a1-a5cc-4408-acde-821df6fbd100
+
+		formatStringDefinition = IF ( ISBLANK ( [Response SLA Compliance %] ), """No data""", "0.0%" )
+
+	measure 'Card - Resolution SLA Compliance %' = COALESCE ( [Resolution SLA Compliance %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: a47dca09-14b9-4cc0-bf86-f36b352b37d2
+
+		formatStringDefinition = IF ( ISBLANK ( [Resolution SLA Compliance %] ), """No data""", "0.0%" )
+
+	measure 'Card - Contract SLA Compliance %' = COALESCE ( [Contract SLA Compliance %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 23a7a435-4270-4b9e-8fe8-c3661d72c008
+
+		formatStringDefinition = IF ( ISBLANK ( [Contract SLA Compliance %] ), """No data""", "0.0%" )
+
+	measure 'Card - SLA At-Risk' = COALESCE ( [SLA At-Risk], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: adfd31bd-8d19-4d31-a0ea-0c9568aba0aa
+
+		formatStringDefinition = IF ( ISBLANK ( [SLA At-Risk] ), """No data""", "#,0" )
+
+	measure 'Card - Active Engineers' = COALESCE ( [Active Engineers], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 1b14c5d3-d293-480e-b003-ead2efce917d
+
+		formatStringDefinition = IF ( ISBLANK ( [Active Engineers] ), """No data""", "#,0" )
+
+	measure 'Card - Incidents per Engineer' = COALESCE ( [Incidents per Engineer], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: a85a9fdb-7124-415d-890b-7fe316127423
+
+		formatStringDefinition = IF ( ISBLANK ( [Incidents per Engineer] ), """No data""", "#,0.0" )
+
+	measure 'Card - Resolved per Engineer' = COALESCE ( [Resolved per Engineer], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: e4a61f10-25b9-487a-a385-42a5b537de74
+
+		formatStringDefinition = IF ( ISBLANK ( [Resolved per Engineer] ), """No data""", "#,0.0" )
+
+	measure 'Card - Utilisation %' = COALESCE ( [Utilisation %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 02e2bc4c-1cc2-408b-9586-a0814813f299
+
+		formatStringDefinition = IF ( ISBLANK ( [Utilisation %] ), """No data""", "0.0%" )
+
+	measure 'Card - Overtime Hours' = COALESCE ( [Overtime Hours], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: c4536962-f991-4902-add1-b84dc2518a60
+
+		formatStringDefinition = IF ( ISBLANK ( [Overtime Hours] ), """No data""", "#,0" )
+
+	measure 'Card - Over-Utilised Engineers' = COALESCE ( [Over-Utilised Engineers], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 63c13bbb-5e47-4e35-bf2f-a608110ecd38
+
+		formatStringDefinition = IF ( ISBLANK ( [Over-Utilised Engineers] ), """No data""", "#,0" )
+
+	measure 'Card - Active Clients' = COALESCE ( [Active Clients], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: ff44d341-59c2-4224-8856-e9492328c78e
+
+		formatStringDefinition = IF ( ISBLANK ( [Active Clients] ), """No data""", "#,0" )
+
+	measure 'Card - Budget (USD)' = COALESCE ( [Budget (USD)], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 12dc4c47-4d84-472d-ae0d-8b51e4a7a963
+
+		formatStringDefinition = IF ( ISBLANK ( [Budget (USD)] ), """No data""", "$#,0" )
+
+	measure 'Card - Budget Variance (USD)' = COALESCE ( [Budget Variance (USD)], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: c94e244d-2931-4771-b1cf-1e11218a9b72
+
+		formatStringDefinition = IF ( ISBLANK ( [Budget Variance (USD)] ), """No data""", "$#,0;-$#,0" )
+
+	measure 'Card - Cost per Incident (USD)' = COALESCE ( [Cost per Incident (USD)], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: a5313f4e-5748-4cc2-a610-68ae340ceef7
+
+		formatStringDefinition = IF ( ISBLANK ( [Cost per Incident (USD)] ), """No data""", "$#,0.00" )
+
+	measure 'Card - Change Success Rate %' = COALESCE ( [Change Success Rate %], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: c40aa46d-e3a3-4ba3-a1ac-156afef6b617
+
+		formatStringDefinition = IF ( ISBLANK ( [Change Success Rate %] ), """No data""", "0.0%" )
+
+	measure 'Card - Incidents Resolved (Opened Cohort)' = COALESCE ( [Incidents Resolved (Opened Cohort)], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: f578680a-ec5c-4ebb-b011-9cd037b0e7e8
+
+		formatStringDefinition = IF ( ISBLANK ( [Incidents Resolved (Opened Cohort)] ), """No data""", "#,0" )
+
+	measure 'Card - Client Health Score' = COALESCE ( [Client Health Score], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: 3f34127f-c9e2-46d4-8622-d0edacf6bb99
+
+		formatStringDefinition = IF ( ISBLANK ( [Client Health Score] ), """No data""", "0.0" )
+
+	measure 'Card - Client Allocated Cost (USD)' = COALESCE ( [Client Allocated Cost (USD)], 0 )
+		isHidden
+		displayFolder: 98 Card display
+		lineageTag: f5f20955-170c-4467-99c2-ec75dc18e2a2
+
+		formatStringDefinition = IF ( ISBLANK ( [Client Allocated Cost (USD)] ), """No data""", "$#,0" )
+
+	column Dummy
+		dataType: string
+		isHidden
+		lineageTag: 653d758f-352e-52fd-bc48-f76ea275f513
+		summarizeBy: none
+		sourceColumn: Dummy
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Dummy = text], {})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

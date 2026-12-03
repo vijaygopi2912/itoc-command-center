@@ -1,0 +1,59 @@
+// ITOC - DAX Studio benchmark queries. Enable Server Timings, clear cache, then run each query (select + F5).
+
+// Q1 Executive cards
+EVALUATE
+ROW (
+    "Total Incidents", [Total Incidents],
+    "Open Incidents", [Open Incidents],
+    "SLA Compliance %", [SLA Compliance %],
+    "Avg Resolution Hours", [Avg Resolution Hours],
+    "Reopen Rate %", [Reopen Rate %],
+    "Labour Cost (USD)", [Labour Cost (USD)]
+)
+
+// Q2 Monthly trend with point-in-time backlog (heaviest measure)
+EVALUATE
+SUMMARIZECOLUMNS (
+    DimDate[YearMonthSort], DimDate[YearMonth],
+    "Incidents", [Total Incidents],
+    "Resolved", [Resolved Incidents],
+    "Backlog As Of", [Backlog As Of Date],
+    "Rolling 30D", [Rolling 30D Incidents]
+)
+ORDER BY DimDate[YearMonthSort]
+
+// Q3 Engineer leaderboard with ranking
+EVALUATE
+TOPN (
+    50,
+    SUMMARIZECOLUMNS (
+        DimEmployee[EmployeeName],
+        "Resolved", [Incidents Resolved (Opened Cohort)],
+        "SLA", [SLA Compliance %],
+        "Score", [Engineer Productivity Score],
+        "Rank", [Engineer Rank (Resolved)]
+    ),
+    [Resolved], DESC
+)
+
+// Q4 Calculation group
+EVALUATE
+SUMMARIZECOLUMNS (
+    DimPriority[Priority],
+    'Time Intelligence'[Time Calculation],
+    "Incidents", [Total Incidents]
+)
+
+// Q5 Validation - compare with section 11.1 of the documentation
+EVALUATE
+ROW (
+    "Total Incidents", [Total Incidents],
+    "Open Incidents", [Open Incidents],
+    "Resolved Cohort", [Incidents Resolved (Opened Cohort)],
+    "SLA Measured", [SLA Measured],
+    "SLA Breaches", [SLA Breaches],
+    "Contract SLA %", [Contract SLA Compliance %],
+    "Utilisation %", [Utilisation %],
+    "Labour Cost", [Labour Cost (USD)],
+    "Backlog As Of", CALCULATE ( [Backlog As Of Date], DimDate[Date] = DATE ( 2026, 11, 15 ) )
+)

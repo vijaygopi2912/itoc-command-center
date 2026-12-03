@@ -1,0 +1,10 @@
+/// Dynamic: sees only clients in the region mapped to their login in SecurityUserRegion.
+role 'Client Region Manager'
+	modelPermission: read
+
+	tablePermission DimClient = [Region] IN CALCULATETABLE ( VALUES ( SecurityUserRegion[Region] ), SecurityUserRegion[UserPrincipalName] = USERPRINCIPALNAME () )
+
+	tablePermission SecurityUserRegion = [UserPrincipalName] = USERPRINCIPALNAME ()
+
+	annotation PBI_Id = b6da191909e5479ca1fc08d169a6ceb7
+

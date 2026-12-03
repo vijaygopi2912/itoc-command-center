@@ -1,0 +1,47 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["FactIncident","FactSLA","FactIncidentEvent","FactChange","FactServiceRequest","FactWorkItem","FactBacklog","FactWorkforce","FactBudget","DimDate","DimClient","DimEmployee","DimEmployeeTeamHistory","DimTeam","DimRegion","DimService","DimPriority","DimCostCentre","SecurityUserRegion","DataQualityChecks","DataQualityProfile","_Measures","DataFolder","DataAsOfDate","RangeStart","RangeEnd","OvertimeMultiplier","fnLoadSheet","fnCleanText","fnStandardiseKey","fnRemoveDuplicateKeys","fnHoursBetween","fnNearestMonthStart","fnAgeBucket","fnAgeBucketSort","fnDQProfile","Raw_Incidents","Raw_IncidentHistory","Raw_SLATransactions","Raw_ChangeRequests","Raw_ServiceRequests","Raw_Clients","Raw_Employees","Raw_Teams","Raw_Services","Raw_Priorities","Raw_SLAContracts","Raw_BusinessCalendar","Raw_CostCentres","Raw_BacklogSnapshots","Raw_WorkforceAllocation","stg_Incidents","stg_SLATransactions","stg_ChangeRequests","stg_ServiceRequests","stg_Clients","stg_Employees","stg_Teams","stg_Services","stg_SLAContracts","stg_CostCentres","stg_WorkforceAllocation","RateCard","FXRates"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table FactIncident
+ref table FactSLA
+ref table FactIncidentEvent
+ref table FactChange
+ref table FactServiceRequest
+ref table FactWorkItem
+ref table FactBacklog
+ref table FactWorkforce
+ref table FactBudget
+ref table DimDate
+ref table DimClient
+ref table DimEmployee
+ref table DimEmployeeTeamHistory
+ref table DimTeam
+ref table DimRegion
+ref table DimService
+ref table DimPriority
+ref table DimCostCentre
+ref table SecurityUserRegion
+ref table DataQualityChecks
+ref table DataQualityProfile
+ref table _Measures
+ref table 'Time Intelligence'
+ref table 'KPI Selector'
+ref table 'Dimension Selector'
+
+ref role 'Client Region Manager'
+ref role 'Executive - All Data'
+ref role 'Operations Region Manager'
+ref role 'Test - APAC Operations'
+ref role 'Test - Europe Clients'
+

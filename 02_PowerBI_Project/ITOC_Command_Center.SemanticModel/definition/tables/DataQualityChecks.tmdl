@@ -1,0 +1,93 @@
+/// Rule-based data-quality checks evaluated on every refresh.
+table DataQualityChecks
+	lineageTag: 1e2ad7aa-2700-5b64-9fac-bbeff3590774
+
+	column TableName
+		dataType: string
+		lineageTag: b1cf3a3f-790e-5d15-a0b9-f23281d97000
+		summarizeBy: none
+		sourceColumn: TableName
+
+		annotation SummarizationSetBy = Automatic
+
+	column RuleName
+		dataType: string
+		lineageTag: 1e173936-7c31-57f0-bfe9-5aa098fdb51d
+		summarizeBy: none
+		sourceColumn: RuleName
+
+		annotation SummarizationSetBy = Automatic
+
+	column FailedRows
+		dataType: int64
+		lineageTag: f77eb4a9-357f-5b59-9f5b-f6b1884dd1fe
+		summarizeBy: none
+		sourceColumn: FailedRows
+
+		annotation SummarizationSetBy = Automatic
+
+	column Action
+		dataType: string
+		lineageTag: b335cc95-5d25-5cab-b466-25cc6700d196
+		summarizeBy: none
+		sourceColumn: Action
+
+		annotation SummarizationSetBy = Automatic
+
+	column Severity
+		dataType: string
+		lineageTag: bdf9b8cb-a7dd-58f2-88f8-fe02879abcd7
+		summarizeBy: none
+		sourceColumn: Severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: 69946ea0-e9a0-535b-a2c6-ff48dd233c98
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DataQualityChecks = m
+		mode: import
+		source =
+				let
+				    Inc = Table.Buffer(stg_Incidents),
+				    AsOfDT = DateTime.From(DataAsOfDate) + #duration(0, 23, 59, 59),
+				    SLA = Table.Buffer(stg_SLATransactions),
+				    ClientList = List.Buffer(stg_Clients[ClientID]),
+				    ServiceList = List.Buffer(stg_Services[ServiceID]),
+				    IncClient = Table.SelectColumns(Inc, {"IncidentID", "ClientID"}),
+				    SLAJoin = Table.NestedJoin(Table.SelectColumns(SLA, {"IncidentID", "ClientID"}), {"IncidentID"}, IncClient, {"IncidentID"}, "I", JoinKind.LeftOuter),
+				    SLAExp = Table.Buffer(Table.ExpandTableColumn(SLAJoin, "I", {"ClientID"}, {"IncClientID"})),
+				    WFRaw = Table.TransformColumnTypes(Table.SelectColumns(Raw_WorkforceAllocation, {"MonthStart"}), {{"MonthStart", type date}}),
+				    SR = stg_ServiceRequests,
+				    BL = Table.TransformColumnTypes(Raw_BacklogSnapshots, {{"OpeningBacklog", Int64.Type}, {"OpenedIncidents", Int64.Type}, {"ResolvedIncidents", Int64.Type}, {"ClosingBacklog", Int64.Type}}),
+				    Count = (t as table) as number => Table.RowCount(t),
+				    Rows = {
+				        {"Incidents", "Duplicate IncidentID", Count(Raw_Incidents) - Count(Inc), "Removed (first occurrence kept)", "High"},
+				        {"Incidents", "Missing AssignmentGroupID", Count(Table.SelectRows(Inc, each [AssignmentGroupID] = null)), "Mapped to UNASSIGNED team member", "Medium"},
+				        {"Incidents", "Missing AssignedToEmployeeID", Count(Table.SelectRows(Inc, each [AssignedToEmployeeID] = null)), "Mapped to UNASSIGNED employee member", "Medium"},
+				        {"Incidents", "ResolvedDateTime after data as-of date", Count(Table.SelectRows(Inc, each [ResolvedDateTime] <> null and [ResolvedDateTime] > AsOfDT)), "Flagged in FactIncident[DQ_ResolvedAfterAsOf]", "Low"},
+				        {"Incidents", "ResolvedDateTime before OpenedDateTime", Count(Table.SelectRows(Inc, each [ResolvedDateTime] <> null and [ResolvedDateTime] < [OpenedDateTime])), "Resolution hours set to blank", "High"},
+				        {"Incidents", "Resolved/Closed without ResolvedDateTime", Count(Table.SelectRows(Inc, each List.Contains({"Resolved", "Closed"}, [Status]) and [ResolvedDateTime] = null)), "Reported only", "Medium"},
+				        {"Incidents", "Open status with ResolvedDateTime", Count(Table.SelectRows(Inc, each List.Contains({"New", "In Progress", "On Hold"}, [Status]) and [ResolvedDateTime] <> null)), "Status drives backlog", "Medium"},
+				        {"Incidents", "Unknown ClientID", Count(Table.SelectRows(Inc, each not List.Contains(ClientList, [ClientID]))), "Reported only", "High"},
+				        {"Incidents", "Unknown ServiceID", Count(Table.SelectRows(Inc, each not List.Contains(ServiceList, [ServiceID]))), "Reported only", "High"},
+				        {"SLATransactions", "Duplicate IncidentID + SLAType", Count(SLA) - Count(Table.Distinct(SLA, {"IncidentID", "SLAType"})), "Latest StartDateTime kept", "High"},
+				        {"SLATransactions", "ClientID differs from parent incident", Count(Table.SelectRows(SLAExp, each [IncClientID] <> null and [IncClientID] <> [ClientID])), "Incident ClientID used", "High"},
+				        {"SLATransactions", "Orphan IncidentID", Count(Table.SelectRows(SLAExp, each [IncClientID] = null)), "Kept with SLA ClientID", "Medium"},
+				        {"SLAContracts", "Duplicate ClientID + SLAType + Priority", Count(Raw_SLAContracts) - Count(stg_SLAContracts), "Highest ContractID kept", "Medium"},
+				        {"WorkforceAllocation", "MonthStart not first day of month", Count(Table.SelectRows(WFRaw, each [MonthStart] <> null and Date.Day([MonthStart]) <> 1)), "Rounded to nearest month start", "Medium"},
+				        {"ServiceRequests", "Missing CompletedDateTime", Count(Table.SelectRows(SR, each [CompletedDateTime] = null)), "Treated as not completed", "Low"},
+				        {"BacklogSnapshots", "Opening + Opened - Resolved <> Closing", Count(Table.SelectRows(BL, each [OpeningBacklog] + [OpenedIncidents] - [ResolvedIncidents] <> [ClosingBacklog])), "Closing balance used as reported", "Medium"}
+				    },
+				    Result = #table(type table [TableName = text, RuleName = text, FailedRows = Int64.Type, Action = text, Severity = text], Rows),
+				    AddStatus = Table.AddColumn(Result, "Status", each if [FailedRows] = 0 then "Pass" else "Issue handled", type text)
+				in
+				    AddStatus
+
+	annotation PBI_ResultType = Table
+

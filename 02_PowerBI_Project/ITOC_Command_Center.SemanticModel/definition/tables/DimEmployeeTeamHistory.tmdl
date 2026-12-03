@@ -1,0 +1,99 @@
+/// SCD Type-2 style history of engineer-to-team assignments derived from monthly WorkforceAllocation (grain: AssignmentKey = one continuous stint in a team).
+table DimEmployeeTeamHistory
+	lineageTag: 070434d9-c0ce-5557-a63a-10188f3cbb95
+
+	column AssignmentKey
+		dataType: int64
+		lineageTag: 59e4fe60-02c5-5029-a8b2-0e1d899888f1
+		summarizeBy: none
+		sourceColumn: AssignmentKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column EmployeeID
+		dataType: string
+		isHidden
+		lineageTag: 2392c975-0850-5692-b9ea-ccdca56efdee
+		summarizeBy: none
+		sourceColumn: EmployeeID
+
+		annotation SummarizationSetBy = Automatic
+
+	column TeamID
+		dataType: string
+		isHidden
+		lineageTag: 20f48ded-2e9b-5bf4-936e-4c14237e2ec4
+		summarizeBy: none
+		sourceColumn: TeamID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ValidFrom
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: f0560190-424b-5a63-b3f2-51256b18633d
+		summarizeBy: none
+		sourceColumn: ValidFrom
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ValidTo
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 7b4bebec-e782-5168-b346-b32644dac7b8
+		summarizeBy: none
+		sourceColumn: ValidTo
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column MonthsInTeam
+		dataType: int64
+		lineageTag: be1dc8e8-931c-57c5-93c7-bb76002eb7cf
+		summarizeBy: none
+		sourceColumn: MonthsInTeam
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCurrent
+		dataType: boolean
+		lineageTag: c533fc9c-0d91-5e17-bfef-034865b6f031
+		summarizeBy: none
+		sourceColumn: IsCurrent
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsFirstAssignment
+		dataType: boolean
+		lineageTag: 7731eed0-0446-50e5-906d-d7cd703b6264
+		summarizeBy: none
+		sourceColumn: IsFirstAssignment
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimEmployeeTeamHistory = m
+		mode: import
+		source =
+				let
+				    Source = stg_WorkforceAllocation,
+				    Base = Table.Buffer(Table.Sort(Table.SelectColumns(Source, {"EmployeeID", "TeamID", "MonthStart"}), {{"EmployeeID", Order.Ascending}, {"MonthStart", Order.Ascending}})),
+				    // GroupKind.Local groups consecutive months in the same team = one assignment stint
+				    Grouped = Table.Group(Base, {"EmployeeID", "TeamID"}, {{"ValidFrom", each List.Min([MonthStart]), type date}, {"LastMonthStart", each List.Max([MonthStart]), type date}, {"MonthsInTeam", each Table.RowCount(_), Int64.Type}}, GroupKind.Local),
+				    MaxMonth = List.Max(Base[MonthStart]),
+				    AddValidTo = Table.AddColumn(Grouped, "ValidTo", each Date.EndOfMonth([LastMonthStart]), type date),
+				    AddCurrent = Table.AddColumn(AddValidTo, "IsCurrent", each [LastMonthStart] = MaxMonth, type logical),
+				    FirstFrom = Table.Group(AddCurrent, {"EmployeeID"}, {{"FirstValidFrom", each List.Min([ValidFrom]), type date}}),
+				    MergedF = Table.NestedJoin(AddCurrent, {"EmployeeID"}, FirstFrom, {"EmployeeID"}, "F", JoinKind.LeftOuter),
+				    ExpandedF = Table.ExpandTableColumn(MergedF, "F", {"FirstValidFrom"}),
+				    AddFirst = Table.AddColumn(ExpandedF, "IsFirstAssignment", each [ValidFrom] = [FirstValidFrom], type logical),
+				    Sorted = Table.Sort(AddFirst, {{"EmployeeID", Order.Ascending}, {"ValidFrom", Order.Ascending}}),
+				    Indexed = Table.AddIndexColumn(Sorted, "AssignmentKey", 1, 1, Int64.Type),
+				    Final = Table.SelectColumns(Indexed, {"AssignmentKey", "EmployeeID", "TeamID", "ValidFrom", "ValidTo", "MonthsInTeam", "IsCurrent", "IsFirstAssignment"})
+				in
+				    Final
+
+	annotation PBI_ResultType = Table
+

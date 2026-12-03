@@ -1,0 +1,15 @@
+# Power BI local-only files (user settings and the local data cache)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Raw source data is not published; place the workbooks in 01_Raw_Data/ locally
+01_Raw_Data/*.xlsx
+01_Raw_Data/*.xls
+01_Raw_Data/*.csv
+
+# Python / OS noise
+__pycache__/
+*.pyc
+Thumbs.db
+desktop.ini
+~$*
